@@ -214,18 +214,30 @@ final readonly class TestProperties
                             $sourceDates['date-first'],
                         ) : false;
 
-                        $dateNewLast = is_string(
-                            $sourceDates['date-last'],
-                        ) ? DateTimeImmutable::createFromFormat(
-                            'Y-m-d',
-                            $sourceDates['date-last'],
-                        ) : false;
-
                         $dateOldFirst = is_string(
                             $newSources[$sourceName]['date-first'],
                         ) ? DateTimeImmutable::createFromFormat(
                             'Y-m-d',
                             $newSources[$sourceName]['date-first'],
+                        ) : false;
+
+                        if (
+                            $dateNewFirst !== false
+                            && $dateOldFirst !== false
+                            && $dateOldFirst > $dateNewFirst
+                        ) {
+                            $newSources[$sourceName]['date-first'] = $dateNewFirst->format('Y-m-d');
+                        }
+                    } catch (ValueError) {
+                        // do nothing
+                    }
+
+                    try {
+                        $dateNewLast = is_string(
+                            $sourceDates['date-last'],
+                        ) ? DateTimeImmutable::createFromFormat(
+                            'Y-m-d',
+                            $sourceDates['date-last'],
                         ) : false;
 
                         $dateOldLast = is_string(
@@ -236,19 +248,11 @@ final readonly class TestProperties
                         ) : false;
 
                         if (
-                            $dateNewFirst !== false
-                            && $dateOldFirst !== false
-                            && $dateOldFirst > $dateNewFirst
-                        ) {
-                            $newSources[$sourceName]['date-first'] = $dateNewFirst->format('Y-m-d');
-                        }
-
-                        if (
                             $dateNewLast !== false
                             && $dateOldLast !== false
                             && $dateOldLast < $dateNewLast
                         ) {
-                            $newSources[$sourceName]['date-last'] = $dateOldLast->format('Y-m-d');
+                            $newSources[$sourceName]['date-last'] = $dateNewLast->format('Y-m-d');
                         }
                     } catch (ValueError) {
                         // do nothing

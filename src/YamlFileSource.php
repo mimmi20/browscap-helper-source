@@ -170,7 +170,7 @@ final class YamlFileSource implements OutputAwareInterface, SourceInterface
                     dateFirst: $testCase['date-first'] ?? null,
                     dateLast: $testCase['date-last'] ?? null,
                     raw: $testCase,
-                    sources: $testCase['sources'],
+                    sources: $testCase['sources'] ?? [],
                 );
 
                 yield $uid => $testProperties->withSources(
