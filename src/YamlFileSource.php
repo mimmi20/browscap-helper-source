@@ -127,7 +127,7 @@ final class YamlFileSource implements OutputAwareInterface, SourceInterface
 
                 $headers = array_key_exists('headers', $testCase) ? $testCase['headers'] : $testCase;
 
-                yield $uid => new TestProperties(
+                $testProperties = new TestProperties(
                     headers: $headers,
                     device: [
                         'architecture' => null,
@@ -170,7 +170,11 @@ final class YamlFileSource implements OutputAwareInterface, SourceInterface
                     dateFirst: $testCase['date-first'] ?? null,
                     dateLast: $testCase['date-last'] ?? null,
                     raw: $testCase,
-                    sources: [
+                    sources: $testCase['sources'],
+                );
+
+                yield $uid => $testProperties->withSources(
+                    [
                         $this->getName() => [
                             'date-first' => $testCase['date-first'] ?? null,
                             'date-last' => $testCase['date-last'] ?? null,
