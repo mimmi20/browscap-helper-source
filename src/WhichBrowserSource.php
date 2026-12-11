@@ -32,11 +32,11 @@ use function is_array;
 use function is_string;
 use function mb_str_pad;
 use function mb_strlen;
-use function mb_strpos;
 use function mb_strtolower;
 use function mb_trim;
 use function sprintf;
 use function str_replace;
+use function str_starts_with;
 
 use const CASE_LOWER;
 use const STR_PAD_RIGHT;
@@ -212,7 +212,7 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
                         'manufacturer' => null,
                         'modus' => null,
                         'name' => $browserName,
-                        'type' => $row['result']['browser']['type'] ?? null,
+                        'type' => $row['result']['browser']['subtype'] ?? $row['result']['browser']['type'] ?? null,
                         'version' => $browserVersion,
                     ],
                     engine: [
@@ -255,10 +255,12 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
         }
 
         if (array_key_exists('headers', $row)) {
-            if (is_array($row['headers'])) {
+            $rowHeader = $row['headers'];
+
+            if (is_array($rowHeader)) {
                 $headers = [];
 
-                foreach ($row['headers'] as $name => $value) {
+                foreach ($rowHeader as $name => $value) {
                     if (!is_string($name) || $name === '') {
                         continue;
                     }
@@ -273,8 +275,8 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
                 return $headers;
             }
 
-            if (is_string($row['headers']) && mb_strpos($row['headers'], 'User-Agent: ') === 0) {
-                $useragent = mb_trim(str_replace('User-Agent: ', '', $row['headers']));
+            if (is_string($rowHeader) && str_starts_with($rowHeader, 'User-Agent: ')) {
+                $useragent = mb_trim(str_replace('User-Agent: ', '', $rowHeader));
 
                 if ($useragent === '') {
                     return [];
