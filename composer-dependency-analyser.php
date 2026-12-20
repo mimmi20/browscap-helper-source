@@ -30,14 +30,14 @@ $config
     ->ignoreErrorsOnPackage('donatj/phpuseragentparser', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('ergebnis/composer-normalize', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('jaybizzle/crawler-detect', [ErrorType::UNUSED_DEPENDENCY])
+    ->ignoreErrorsOnPackage('matomo/device-detector', [ErrorType::DEV_DEPENDENCY_IN_PROD])
+    ->ignoreErrorsOnPackage('mimmi20/browser-detector', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('mobiledetect/mobiledetectlib', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('phpstan/phpstan', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('rector/rector', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('shipmonk/composer-dependency-analyser', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('symplify/phpstan-rules', [ErrorType::UNUSED_DEPENDENCY])
-    ->ignoreErrorsOnPackage('tomasvotruba/cognitive-complexity', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('tomasvotruba/type-coverage', [ErrorType::UNUSED_DEPENDENCY])
-    ->ignoreErrorsOnPackage('tomasvotruba/unused-public', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('whichbrowser/parser', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage(
         'jbelien/phpstan-sarif-formatter',
