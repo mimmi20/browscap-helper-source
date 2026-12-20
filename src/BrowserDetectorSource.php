@@ -15,26 +15,30 @@ namespace BrowscapHelper\Source;
 
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
+use JsonException;
 use Override;
 use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Yaml\Exception\ParseException;
-use Symfony\Component\Yaml\Yaml;
 use UnexpectedValueException;
 
 use function array_change_key_case;
 use function assert;
 use function file_exists;
+use function file_get_contents;
+use function in_array;
 use function is_array;
 use function is_string;
+use function json_decode;
 use function mb_str_pad;
 use function mb_strlen;
 use function sprintf;
 use function str_replace;
 
 use const CASE_LOWER;
+use const JSON_THROW_ON_ERROR;
+use const PHP_EOL;
 use const STR_PAD_RIGHT;
 
 final class BrowserDetectorSource implements OutputAwareInterface, SourceInterface
@@ -45,7 +49,7 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
 
     private const string NAME = 'mimmi20/browser-detector';
 
-    private const string PATH = 'vendor/mimmi20/browser-detector/tests/data';
+    private const string PATH = 'vendor/mimmi20/browser-detector/data/tests';
 
     /** @throws void */
     public function __construct()
@@ -93,7 +97,7 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
             throw new Exception\SourceException($e->getMessage(), 0, $e);
         }
 
-        $files = new FilterIterator($iterator, 'yaml');
+        $files = new FilterIterator($iterator, 'json');
 
         foreach ($files as $file) {
             $pathName = $file->getPathname();
@@ -111,9 +115,15 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
                 options: OutputInterface::VERBOSITY_VERY_VERBOSE,
             );
 
+            $content = file_get_contents($filepath);
+
+            if (in_array($content, [false, '', PHP_EOL], strict: true)) {
+                continue;
+            }
+
             try {
-                $data = Yaml::parseFile($filepath);
-            } catch (ParseException $e) {
+                $data = json_decode($content, associative: true, flags: JSON_THROW_ON_ERROR);
+            } catch (JsonException $e) {
                 throw new Exception\SourceException($e->getMessage(), 0, $e);
             }
 
