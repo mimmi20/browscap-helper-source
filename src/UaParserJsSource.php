@@ -229,33 +229,60 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
 
                 switch ($providerName) {
                     case 'browser-test.json':
-                        $agents[$agent]['client']['name']    = $data['expect']['name'] ?? null;
-                        $agents[$agent]['client']['version'] = $data['expect']['version'] ?? null;
+                        $agents[$agent]['client']['name']    = is_string($data['expect']['name'])
+                        && $data['expect']['name'] !== 'undefined'
+                            ? $data['expect']['name']
+                            : null;
+                        $agents[$agent]['client']['version'] = is_string($data['expect']['version'])
+                        && $data['expect']['version'] !== 'undefined'
+                            ? $data['expect']['version']
+                            : null;
 
                         $agents[$agent]['raw'][$providerName]  = $data['expect'];
                         $agents[$agent]['file'][$providerName] = $filepath;
 
                         break;
                     case 'device-test.json':
-                        $agents[$agent]['device']['name']  = $data['expect']['model'] ?? null;
-                        $agents[$agent]['device']['brand'] = $data['expect']['vendor'] ?? null;
-                        $agents[$agent]['device']['type']  = $data['expect']['type'] ?? null;
+                        $agents[$agent]['device']['name']  = is_string($data['expect']['model'])
+                        && $data['expect']['model'] !== 'undefined'
+                            ? $data['expect']['model']
+                            : null;
+                        $agents[$agent]['device']['brand'] = is_string($data['expect']['vendor'])
+                        && $data['expect']['vendor'] !== 'undefined'
+                            ? $data['expect']['vendor']
+                            : null;
+                        $agents[$agent]['device']['type']  = is_string($data['expect']['type'])
+                        && $data['expect']['type'] !== 'undefined'
+                            ? $data['expect']['type']
+                            : null;
 
                         $agents[$agent]['raw'][$providerName]  = $data['expect'];
                         $agents[$agent]['file'][$providerName] = $filepath;
 
                         break;
                     case 'os-test.json':
-                        $agents[$agent]['platform']['name']    = $data['expect']['name'] ?? null;
-                        $agents[$agent]['platform']['version'] = $data['expect']['version'] ?? null;
+                        $agents[$agent]['platform']['name']    = is_string($data['expect']['name'])
+                        && $data['expect']['name'] !== 'undefined'
+                            ? $data['expect']['name']
+                            : null;
+                        $agents[$agent]['platform']['version'] = is_string($data['expect']['version'])
+                        && $data['expect']['version'] !== 'undefined'
+                            ? $data['expect']['version']
+                            : null;
 
                         $agents[$agent]['raw'][$providerName]  = $data['expect'];
                         $agents[$agent]['file'][$providerName] = $filepath;
 
                         break;
                     case 'engine-test.json':
-                        $agents[$agent]['engine']['name']    = $data['expect']['name'] ?? null;
-                        $agents[$agent]['engine']['version'] = $data['expect']['version'] ?? null;
+                        $agents[$agent]['engine']['name']    = is_string($data['expect']['name'])
+                        && $data['expect']['name'] !== 'undefined'
+                            ? $data['expect']['name']
+                            : null;
+                        $agents[$agent]['engine']['version'] = is_string($data['expect']['version'])
+                        && $data['expect']['version'] !== 'undefined'
+                            ? $data['expect']['version']
+                            : null;
 
                         $agents[$agent]['raw'][$providerName]  = $data['expect'];
                         $agents[$agent]['file'][$providerName] = $filepath;

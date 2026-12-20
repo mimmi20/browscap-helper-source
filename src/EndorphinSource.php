@@ -30,6 +30,7 @@ use function array_merge;
 use function assert;
 use function file_exists;
 use function is_array;
+use function is_int;
 use function is_string;
 use function mb_str_pad;
 use function mb_strlen;
@@ -201,7 +202,7 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
             } elseif (isset($provider['checkList']['name']) && str_contains($filepath, '/device/')) {
                 $expected = [
                     'device' => [
-                        'name' => $provider['checkList']['name'],
+                        'name' => $provider['checkList']['model'] ?? $provider['checkList']['name'],
                     ],
                     'raw' => $provider['checkList'],
                 ];
@@ -212,7 +213,10 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
             } elseif (isset($provider['checkList']['name']) && str_contains($filepath, '/os/')) {
                 $name = $provider['checkList']['name'] === 'Windows'
                 && isset($provider['checkList']['version'])
-                && is_string($provider['checkList']['version'])
+                && (
+                    is_string($provider['checkList']['version'])
+                    || is_int($provider['checkList']['version'])
+                )
                     ? $provider['checkList']['name'] . $provider['checkList']['version']
                     : $provider['checkList']['name'];
 

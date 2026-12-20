@@ -257,12 +257,16 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                         break;
                     case 'test_os.yaml':
                     case 'additional_os_tests.yaml':
-                        $agents[$agent]['platform']['name']    = $data['family'] ?? null;
-                        $agents[$agent]['platform']['version'] = (!empty($data['major']) && is_string(
-                            $data['major'],
-                        ) ?: '') . (!empty($data['minor']) && is_string(
-                            $data['minor'],
-                        ) ? '.' . $data['minor'] : '');
+                        $agents[$agent]['platform']['name'] = $data['family'] ?? null;
+
+                        $majorVersion = !empty($data['major']) && is_string($data['major'])
+                            ? $data['major']
+                            : '';
+                        $minorVersion = !empty($data['minor']) && is_string($data['minor'])
+                            ? $data['minor']
+                            : '';
+
+                        $agents[$agent]['platform']['version'] = $majorVersion . $minorVersion;
 
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;
@@ -272,12 +276,16 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                     case 'firefox_user_agent_strings.yaml':
                     case 'opera_mini_user_agent_strings.yaml':
                     case 'pgts_browser_list.yaml':
-                        $agents[$agent]['client']['name']    = $data['family'] ?? null;
-                        $agents[$agent]['client']['version'] = (!empty($data['major']) && is_string(
-                            $data['major'],
-                        ) ?: '') . (!empty($data['minor']) && is_string(
-                            $data['minor'],
-                        ) ? '.' . $data['minor'] : '');
+                        $agents[$agent]['client']['name'] = $data['family'] ?? null;
+
+                        $majorVersion = !empty($data['major']) && is_string($data['major'])
+                            ? $data['major']
+                            : '';
+                        $minorVersion = !empty($data['minor']) && is_string($data['minor'])
+                            ? $data['minor']
+                            : '';
+
+                        $agents[$agent]['client']['version'] = $majorVersion . $minorVersion;
 
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;
