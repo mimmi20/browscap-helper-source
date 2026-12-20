@@ -45,7 +45,7 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
 
     private const string NAME = 'mimmi20/browser-detector';
 
-    private const string PATH = 'vendor/mimmi20/browser-detector/tests/data';
+    private const string PATH = 'vendor/mimmi20/browser-detector/data/tests';
 
     /** @throws void */
     public function __construct()
