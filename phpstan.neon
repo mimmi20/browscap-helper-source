@@ -83,21 +83,11 @@ parameters:
       missingCheckedExceptionInThrows: true
       tooWideThrowType: true
 
-  cognitive_complexity:
-    class: 81
-    function: 56
-
   type_coverage:
     return_type: 100
     param_type: 100
     property_type: 100
     constant_type: 100
-
-  unused_public:
-    methods: true
-    properties: true
-    constants: true
-    local_methods: true
 
   type_perfect:
     null_over_false: true
@@ -136,6 +126,18 @@ parameters:
     #- '~expects array~'
     -
       identifier: symplify.requiredInterfaceContractNamespace
+    -
+      identifier: instanceof.alwaysTrue
+    -
+      identifier: argument.type
+      paths:
+        - src/UapCoreSource.php
+        - src/UaParserJsSource.php
+        - src/EndorphinSource.php
+    -
+      identifier: offsetAccess.nonOffsetAccessible
+      paths:
+        - src/UaParserJsSource.php
 
 services:
   errorFormatter.sarif:

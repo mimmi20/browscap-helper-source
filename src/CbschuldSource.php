@@ -1,0 +1,181 @@
+<?php
+
+/**
+ * This file is part of the browscap-helper-source package.
+ *
+ * Copyright (c) 2016-2026, Thomas Mueller <mimmi20@live.de>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types = 1);
+
+namespace BrowscapHelper\Source;
+
+use BrowscapHelper\Source\Entity\TestProperties;
+use BrowscapHelper\Source\Exception\SourceException;
+use BrowserDetector\Iterator\FilterIterator;
+use Override;
+use Ramsey\Uuid\Uuid;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use Symfony\Component\Console\Output\OutputInterface;
+use UnexpectedValueException;
+
+use function assert;
+use function file;
+use function file_exists;
+use function is_string;
+use function mb_str_pad;
+use function mb_strlen;
+use function sprintf;
+use function str_getcsv;
+use function str_replace;
+
+use const STR_PAD_RIGHT;
+
+final class CbschuldSource implements OutputAwareInterface, SourceInterface
+{
+    use GetNameTrait;
+    use GetUserAgentsTrait;
+    use OutputAwareTrait;
+
+    private const string NAME = 'cbschuld/browser.php';
+
+    private const string PATH = 'vendor/cbschuld/browser.php/tests/lists';
+
+    /** @throws void */
+    public function __construct()
+    {
+        // do nothing
+    }
+
+    /** @throws void */
+    #[Override]
+    public function isReady(string $parentMessage): bool
+    {
+        if (file_exists(self::PATH)) {
+            return true;
+        }
+
+        $this->writeln(
+            "\r" . '<error>' . $parentMessage . sprintf('- path %s not found', self::PATH) . '</error>',
+        );
+
+        return false;
+    }
+
+    /**
+     * @return iterable<non-empty-string, TestProperties>
+     *
+     * @throws SourceException
+     */
+    #[Override]
+    public function getProperties(string $parentMessage, int &$messageLength = 0): iterable
+    {
+        $message = $parentMessage . sprintf('- reading path %s', self::PATH);
+
+        if (mb_strlen($message) > $messageLength) {
+            $messageLength = mb_strlen($message);
+        }
+
+        $this->write(
+            "\r" . '<info>' . mb_str_pad($message, $messageLength, ' ', STR_PAD_RIGHT) . '</info>',
+            options: OutputInterface::VERBOSITY_VERBOSE,
+        );
+
+        try {
+            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(self::PATH));
+        } catch (UnexpectedValueException $e) {
+            throw new SourceException($e->getMessage(), 0, $e);
+        }
+
+        $files = new FilterIterator($iterator, 'txt');
+
+        foreach ($files as $file) {
+            $pathName = $file->getPathname();
+            $filepath = str_replace('\\', '/', $pathName);
+            assert(is_string($filepath));
+
+            $message = $parentMessage . sprintf('- reading file %s', $filepath);
+
+            if (mb_strlen($message) > $messageLength) {
+                $messageLength = mb_strlen($message);
+            }
+
+            $this->write(
+                "\r" . '<info>' . mb_str_pad($message, $messageLength, ' ', STR_PAD_RIGHT) . '</info>',
+                options: OutputInterface::VERBOSITY_VERY_VERBOSE,
+            );
+
+            $lines = file($filepath);
+
+            if ($lines === false) {
+                continue;
+            }
+
+            foreach ($lines as $line) {
+                $testData = str_getcsv($line, "\t", escape: '\\');
+
+                if (empty($testData[0])) {
+                    continue;
+                }
+
+                $uid = Uuid::uuid4()->toString();
+
+                yield $uid => new TestProperties(
+                    headers: ['user-agent' => $testData[0]],
+                    device: [
+                        'architecture' => null,
+                        'brand' => null,
+                        'deviceName' => null,
+                        'display' => [
+                            'height' => null,
+                            'size' => null,
+                            'touch' => null,
+                            'type' => null,
+                            'width' => null,
+                        ],
+                        'dualOrientation' => null,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'simCount' => null,
+                        'type' => null,
+                        'bits' => null,
+                    ],
+                    os: [
+                        'bits' => null,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'name' => $testData[5] ?? null,
+                        'version' => null,
+                    ],
+                    client: [
+                        'bits' => null,
+                        'manufacturer' => null,
+                        'modus' => null,
+                        'name' => $testData[2],
+                        'type' => null,
+                        'version' => $testData[3],
+                    ],
+                    engine: [
+                        'manufacturer' => null,
+                        'name' => null,
+                        'version' => null,
+                    ],
+                    file: $filepath,
+                    dateFirst: null,
+                    dateLast: null,
+                    raw: $testData,
+                    sources: [
+                        $this->getName() => [
+                            'date-first' => null,
+                            'date-last' => null,
+                        ],
+                    ],
+                );
+            }
+        }
+    }
+}
