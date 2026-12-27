@@ -296,7 +296,7 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
             $uid = Uuid::uuid4()->toString();
 
             yield $uid => new TestProperties(
-                headers: array_change_key_case($agent['headers'] ?? [], CASE_LOWER),
+                headers: array_change_key_case($agent['headers'], CASE_LOWER),
                 device: [
                     'architecture' => null,
                     'brand' => is_string(
@@ -338,9 +338,7 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
                     'name' => is_string(
                         $agent['client']['name'] ?? null,
                     ) ? $agent['client']['name'] : null,
-                    'type' => is_string(
-                        $agent['client']['type'] ?? null,
-                    ) ? $agent['client']['type'] : null,
+                    'type' => null,
                     'version' => is_string(
                         $agent['client']['version'] ?? null,
                     ) ? $agent['client']['version'] : null,
