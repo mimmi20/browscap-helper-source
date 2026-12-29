@@ -13,7 +13,7 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\TestProperties;
+use BrowscapHelper\Source\Entity\OldTestProperties;
 use LogicException;
 use Override;
 use RuntimeException;
@@ -68,7 +68,7 @@ final readonly class CollectionSource implements SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, TestProperties>
+     * @return iterable<non-empty-string, OldTestProperties>
      *
      * @throws Exception\SourceException
      */

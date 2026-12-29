@@ -13,7 +13,7 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\TestProperties;
+use BrowscapHelper\Source\Entity\OldTestProperties;
 use LogicException;
 use RuntimeException;
 
@@ -31,7 +31,7 @@ interface SourceInterface
     public function getHeaders(string $message, int &$messageLength = 0): iterable;
 
     /**
-     * @return iterable<non-empty-string, TestProperties>
+     * @return iterable<non-empty-string, OldTestProperties>
      *
      * @throws Exception\SourceException
      */

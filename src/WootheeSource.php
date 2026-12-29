@@ -13,7 +13,7 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\TestProperties;
+use BrowscapHelper\Source\Entity\OldTestProperties;
 use BrowserDetector\Iterator\FilterIterator;
 use Override;
 use Ramsey\Uuid\Uuid;
@@ -69,7 +69,7 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, TestProperties>
+     * @return iterable<non-empty-string, OldTestProperties>
      *
      * @throws Exception\SourceException
      */
@@ -138,7 +138,7 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
 
                 $uid = Uuid::uuid4()->toString();
 
-                yield $uid => new TestProperties(
+                yield $uid => new OldTestProperties(
                     headers: ['user-agent' => $agent],
                     device: [
                         'architecture' => null,

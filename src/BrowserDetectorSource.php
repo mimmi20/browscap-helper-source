@@ -13,7 +13,7 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\TestProperties;
+use BrowscapHelper\Source\Entity\OldTestProperties;
 use BrowserDetector\Iterator\FilterIterator;
 use JsonException;
 use Override;
@@ -73,7 +73,7 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
     }
 
     /**
-     * @return iterable<non-empty-string, TestProperties>
+     * @return iterable<non-empty-string, OldTestProperties>
      *
      * @throws Exception\SourceException
      */
@@ -147,7 +147,7 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
 
                 $uid = Uuid::uuid4()->toString();
 
-                yield $uid => new TestProperties(
+                yield $uid => new OldTestProperties(
                     headers: array_change_key_case($test['headers'], CASE_LOWER),
                     device: [
                         'architecture' => $test['device']['architecture'],

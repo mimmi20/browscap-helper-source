@@ -13,7 +13,7 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\TestProperties;
+use BrowscapHelper\Source\Entity\OldTestProperties;
 use BrowscapHelper\Source\Exception\SourceException;
 use BrowserDetector\Iterator\FilterIterator;
 use Exception;
@@ -77,7 +77,7 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, TestProperties>
+     * @return iterable<non-empty-string, OldTestProperties>
      *
      * @throws SourceException
      */
@@ -295,7 +295,7 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
         foreach ($agents as $agent) {
             $uid = Uuid::uuid4()->toString();
 
-            yield $uid => new TestProperties(
+            yield $uid => new OldTestProperties(
                 headers: array_change_key_case($agent['headers'], CASE_LOWER),
                 device: [
                     'architecture' => null,

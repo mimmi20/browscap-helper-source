@@ -13,7 +13,7 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\TestProperties;
+use BrowscapHelper\Source\Entity\OldTestProperties;
 use BrowserDetector\Iterator\FilterIterator;
 use JsonException;
 use Override;
@@ -70,7 +70,7 @@ final class JsonFileSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, TestProperties>
+     * @return iterable<non-empty-string, OldTestProperties>
      *
      * @throws Exception\SourceException
      */
@@ -137,7 +137,7 @@ final class JsonFileSource implements OutputAwareInterface, SourceInterface
 
                 $headers = array_key_exists('headers', $testCase) ? $testCase['headers'] : $testCase;
 
-                $testProperties = new TestProperties(
+                $testProperties = new OldTestProperties(
                     headers: $headers,
                     device: [
                         'architecture' => null,

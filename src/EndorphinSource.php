@@ -13,7 +13,7 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\TestProperties;
+use BrowscapHelper\Source\Entity\OldTestProperties;
 use BrowscapHelper\Source\Exception\SourceException;
 use BrowserDetector\Iterator\FilterIterator;
 use Override;
@@ -72,7 +72,7 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, TestProperties>
+     * @return iterable<non-empty-string, OldTestProperties>
      *
      * @throws SourceException
      */
@@ -263,7 +263,7 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
         foreach ($agents as $agent) {
             $uid = Uuid::uuid4()->toString();
 
-            yield $uid => new TestProperties(
+            yield $uid => new OldTestProperties(
                 headers: ['user-agent' => $agent['headers']['user-agent']],
                 device: [
                     'architecture' => null,
