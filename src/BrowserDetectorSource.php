@@ -21,6 +21,16 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
+use UaResult\Bits\Bits;
+use UaResult\Browser\Browser;
+use UaResult\Device\Architecture;
+use UaResult\Device\Device;
+use UaResult\Device\Display;
+use UaResult\Engine\Engine;
+use UaResult\Os\Os;
+use UaResult\Result\Result;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -146,6 +156,51 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
                 }
 
                 $uid = Uuid::uuid4()->toString();
+
+                /*
+                new Result(
+                    headers: $headers,
+                    device: new Device(
+                        architecture: Architecture::tryFrom($data['device']['architecture'] ?? '')
+                        ?? Architecture::unknown,
+                        deviceName: $data['device']['deviceName'] ?? null,
+                        marketingName: $data['device']['marketingName'] ?? null,
+                        manufacturer: $deviceManufacturer,
+                        brand: $deviceBrand,
+                        type: DeviceType::fromName($data['device']['type'] ?? null),
+                        display: new Display(
+                            width: $data['device']['display']['width'] ?? null,
+                            height: $data['device']['display']['height'] ?? null,
+                            touch: $data['device']['display']['touch'] ?? null,
+                            size: $data['device']['display']['size'] ?? null,
+                        ),
+                        dualOrientation: $data['device']['dualOrientation'] ?? null,
+                        simCount: $data['device']['simCount'] ?? null,
+                        bits: Bits::tryFrom($data['device']['bits'] ?? 0) ?? Bits::unknown,
+                        isMobile: $data['device']['ismobile'] ?? null,
+                    ),
+                    os: new Os(
+                        name: $data['os']['name'] ?? null,
+                        marketingName: $data['os']['marketingName'] ?? null,
+                        manufacturer: $osManufacturer,
+                        version: $osVersion,
+                        bits: Bits::tryFrom($data['os']['bits'] ?? 0) ?? Bits::unknown,
+                    ),
+                    browser: new Browser(
+                        name: $data['client']['name'] ?? null,
+                        manufacturer: $clientManufacturer,
+                        version: $clientVersion,
+                        type: ClientType::fromName($data['client']['type'] ?? null),
+                        bits: Bits::tryFrom($data['client']['bits'] ?? 0) ?? Bits::unknown,
+                        modus: $data['client']['modus'] ?? null,
+                    ),
+                    engine: new Engine(
+                        name: $data['engine']['name'] ?? null,
+                        manufacturer: $engineManufacturer,
+                        version: $engineVersion,
+                    ),
+                )
+                /**/
 
                 yield $uid => new OldTestProperties(
                     headers: array_change_key_case($test['headers'], CASE_LOWER),
