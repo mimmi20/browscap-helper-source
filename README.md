@@ -87,3 +87,4 @@ The public methods of `BrowscapHelper\Source\Entity\TestProperties` have changed
 
 `getFile()` and `getRaw()` are still available, `getSourceName()` is new. For the `EndorphinSource` and the
 `UaParserJsSource`, the raw data is grouped by the type of the test file now, for example `browser`, `device` or `os`.
+For the `DonatjSource`, `getRaw()` returns the original data as an array now, it was only the useragent string before.
