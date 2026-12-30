@@ -112,6 +112,7 @@ trait CreateResultTrait
         try {
             return (new VersionBuilder())->set((string) $version);
         } catch (NotNumericException) {
+            // versions without a number, like "XP" or "Vista", are left empty on purpose, the raw data still contains them
             return new NullVersion();
         }
     }
