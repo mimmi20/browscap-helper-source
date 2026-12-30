@@ -271,9 +271,9 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
     private function mapRobotType(string | null $type): string
     {
         return match ($type) {
-            'Search Engine' => ClientType::SearchBot->value,
+            'Search Engine' => ClientType::SearchEngine->value,
             'Site Monitor' => ClientType::SiteMonitor->value,
-            'RSS Reader' => ClientType::BotSyndicationReader->value,
+            'RSS Reader' => ClientType::FeedReader->value,
             default => ClientType::Bot->value,
         };
     }

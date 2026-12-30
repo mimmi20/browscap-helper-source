@@ -215,7 +215,6 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
     {
         return match ($category) {
             'crawler' => null,
-            'pc' => DeviceType::Desktop->value,
             // the kind of the appliance is only visible in the name of the platform
             'appliance' => match ($os) {
                 'DigitalTV' => DeviceType::Tv->value,
@@ -223,7 +222,7 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
                 'Nintendo Wii', 'Nintendo Wii U', 'PlayStation 3', 'PlayStation 4', 'Xbox 360', 'Xbox One' => DeviceType::Console->value,
                 default => null,
             },
-            default => $category,
+            default => DeviceType::fromName($category)->value,
         };
     }
 }
