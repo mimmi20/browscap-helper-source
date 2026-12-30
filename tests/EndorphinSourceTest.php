@@ -72,7 +72,7 @@ final class EndorphinSourceTest extends AbstractSourceTestCase
      * @throws UnexpectedValueException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideOs')]
+    #[DataProvider(methodName: 'provideOs')]
     public function testOs(string $checkList, string $expected, string | null $version): void
     {
         $this->writeFile('os/a.yaml', 'checkList: {' . $checkList . "}\nuaList: [test-agent]\n");
@@ -154,7 +154,7 @@ final class EndorphinSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideDeviceTypes')]
+    #[DataProvider(methodName: 'provideDeviceTypes')]
     public function testDeviceType(string $type, DeviceType $expected): void
     {
         $this->writeFile(
@@ -187,7 +187,7 @@ final class EndorphinSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideRobotTypes')]
+    #[DataProvider(methodName: 'provideRobotTypes')]
     public function testRobotType(string $type, Type $expected): void
     {
         $this->writeFile(
@@ -259,7 +259,7 @@ final class EndorphinSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideDeviceNames')]
+    #[DataProvider(methodName: 'provideDeviceNames')]
     public function testBrand(string $name, string | null $brand, string | null $deviceName): void
     {
         $this->writeFile('device/a.yaml', 'checkList: {name: ' . $name . "}\nuaList: [test-agent]\n");
@@ -290,7 +290,7 @@ final class EndorphinSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideBrowserTypes')]
+    #[DataProvider(methodName: 'provideBrowserTypes')]
     public function testBrowserType(string $file, string $checkList, Type $expected): void
     {
         $this->writeFile($file, 'checkList: {' . $checkList . "}\nuaList: [test-agent]\n");

@@ -93,7 +93,7 @@ final class DonatjSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideClasses')]
+    #[DataProvider(methodName: 'provideClasses')]
     public function testClientType(string $class, Type $expected): void
     {
         $this->writeFile(

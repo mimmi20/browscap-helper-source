@@ -180,7 +180,7 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
             $uid = Uuid::uuid4()->toString();
 
             // numeric keys are converted to integers by PHP
-            $headers = ['user-agent' => (string) $agent];
+            $headers = ['user-agent' => $agent];
 
             $device = $raw['device'] ?? [];
             $os     = $raw['os'] ?? [];

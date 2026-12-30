@@ -84,7 +84,7 @@ final class MobileDetectSourceTest extends AbstractSourceTestCase
      * @throws UnexpectedValueException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideVersions')]
+    #[DataProvider(methodName: 'provideVersions')]
     public function testVersions(
         string $versions,
         string | null $osName,

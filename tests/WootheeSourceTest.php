@@ -109,7 +109,7 @@ final class WootheeSourceTest extends AbstractSourceTestCase
      * @throws UnexpectedValueException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideMobilePhones')]
+    #[DataProvider(methodName: 'provideMobilePhones')]
     public function testMobilePhone(string $row, string | null $deviceName): void
     {
         $this->writeFile('a.yaml', '- {target: test-agent, category: mobilephone, ' . $row . '}');
@@ -157,7 +157,7 @@ final class WootheeSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideAppliances')]
+    #[DataProvider(methodName: 'provideAppliances')]
     public function testAppliance(string $os, DeviceType $expected): void
     {
         $this->writeFile(

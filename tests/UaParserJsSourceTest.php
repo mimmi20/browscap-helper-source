@@ -188,7 +188,7 @@ final class UaParserJsSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideArchitectures')]
+    #[DataProvider(methodName: 'provideArchitectures')]
     public function testArchitecture(string $architecture, Architecture $expected): void
     {
         $this->writeFile(
@@ -224,7 +224,7 @@ final class UaParserJsSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideDeviceTypes')]
+    #[DataProvider(methodName: 'provideDeviceTypes')]
     public function testDeviceType(string $directory, string $type, DeviceType $expected): void
     {
         $this->writeFile(
@@ -267,7 +267,7 @@ final class UaParserJsSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideClientTypes')]
+    #[DataProvider(methodName: 'provideClientTypes')]
     public function testClientType(string $directory, string $type, ClientType $expected): void
     {
         $this->writeFile(

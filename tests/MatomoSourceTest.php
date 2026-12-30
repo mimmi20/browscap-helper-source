@@ -119,7 +119,7 @@ final class MatomoSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideClientTypes')]
+    #[DataProvider(methodName: 'provideClientTypes')]
     public function testClientType(string $row, Type $expected): void
     {
         $this->writeFile('a.yml', '- {user_agent: a, ' . $row . '}');
@@ -169,7 +169,7 @@ final class MatomoSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideDeviceTypes')]
+    #[DataProvider(methodName: 'provideDeviceTypes')]
     public function testDeviceType(string $type, DeviceType $expected): void
     {
         $this->writeFile('a.yml', '- {user_agent: a, device: {type: ' . $type . '}}');
@@ -212,7 +212,7 @@ final class MatomoSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideArchitectures')]
+    #[DataProvider(methodName: 'provideArchitectures')]
     public function testArchitecture(string $platform, Architecture $expected): void
     {
         $this->writeFile(
@@ -248,7 +248,7 @@ final class MatomoSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideModels')]
+    #[DataProvider(methodName: 'provideModels')]
     public function testDeviceName(string $model, string | null $expected): void
     {
         $this->writeFile(
@@ -283,7 +283,7 @@ final class MatomoSourceTest extends AbstractSourceTestCase
      * @throws UnexpectedValueException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideOsVersions')]
+    #[DataProvider(methodName: 'provideOsVersions')]
     public function testOsVersion(string $version, string | null $expected): void
     {
         $this->writeFile(

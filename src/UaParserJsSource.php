@@ -190,7 +190,7 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
             $uid = Uuid::uuid4()->toString();
 
             // numeric keys are converted to integers by PHP
-            $headers = ['user-agent' => (string) $agent];
+            $headers = ['user-agent' => $agent];
 
             // the extensions describe either a client or a device, they must not replace the default values
             $extension = $raw['extension'] ?? [];

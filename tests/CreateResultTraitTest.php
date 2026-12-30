@@ -30,7 +30,7 @@ final class CreateResultTraitTest extends TestCase
      * @throws UnexpectedValueException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideVersions')]
+    #[DataProvider(methodName: 'provideVersions')]
     public function testVersion(float | int | string | null $version, string | null $expected): void
     {
         $result = $this->createResultWith(
@@ -66,7 +66,7 @@ final class CreateResultTraitTest extends TestCase
     }
 
     /** @throws ExpectationFailedException */
-    #[DataProvider('provideCompanies')]
+    #[DataProvider(methodName: 'provideCompanies')]
     public function testCompany(string | null $company, string $key, string | null $name): void
     {
         $brand = $this->createResultWith(

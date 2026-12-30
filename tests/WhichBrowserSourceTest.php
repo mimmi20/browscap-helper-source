@@ -88,7 +88,7 @@ final class WhichBrowserSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideHeaders')]
+    #[DataProvider(methodName: 'provideHeaders')]
     public function testHeaders(string $row, array $expected): void
     {
         $this->writeFile('a.yaml', '- {' . $row . ', result: {browser: {}}}');
@@ -137,7 +137,7 @@ final class WhichBrowserSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideDeviceTypes')]
+    #[DataProvider(methodName: 'provideDeviceTypes')]
     public function testDeviceType(string $device, DeviceType $expected): void
     {
         $this->writeFile(
@@ -186,7 +186,7 @@ final class WhichBrowserSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideClientTypes')]
+    #[DataProvider(methodName: 'provideClientTypes')]
     public function testClientType(string $type, Type $expected): void
     {
         $this->writeFile('a.yaml', '- {useragent: a, result: {browser: {type: "' . $type . '"}}}');
@@ -260,7 +260,7 @@ final class WhichBrowserSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideArchitectures')]
+    #[DataProvider(methodName: 'provideArchitectures')]
     public function testArchitecture(string $architecture, Architecture $expected): void
     {
         $this->writeFile(

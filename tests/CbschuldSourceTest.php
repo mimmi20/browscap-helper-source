@@ -51,7 +51,7 @@ final class CbschuldSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideDevices')]
+    #[DataProvider(methodName: 'provideDevices')]
     public function testDevice(
         string $type,
         string $platform,
@@ -103,7 +103,7 @@ final class CbschuldSourceTest extends AbstractSourceTestCase
      * @throws UnexpectedValueException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideOsVersions')]
+    #[DataProvider(methodName: 'provideOsVersions')]
     public function testOsVersion(string $columns, string | null $expected): void
     {
         $this->writeFile('list.txt', "test-agent\tBrowser\tClient\t1.0\tMacintosh\tOS X" . $columns);

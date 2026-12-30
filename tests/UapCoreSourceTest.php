@@ -67,7 +67,7 @@ final class UapCoreSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideDeviceFamilies')]
+    #[DataProvider(methodName: 'provideDeviceFamilies')]
     public function testMarketingName(string $family, string | null $expected): void
     {
         $this->writeFile(
@@ -100,7 +100,7 @@ final class UapCoreSourceTest extends AbstractSourceTestCase
      * @throws UnexpectedValueException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideVersions')]
+    #[DataProvider(methodName: 'provideVersions')]
     public function testVersion(string $version, string | null $expected): void
     {
         $content = 'test_cases: [{user_agent_string: test-agent, family: x' . $version . '}]';
@@ -152,7 +152,7 @@ final class UapCoreSourceTest extends AbstractSourceTestCase
     }
 
     /** @throws ExpectationFailedException */
-    #[DataProvider('provideDirectories')]
+    #[DataProvider(methodName: 'provideDirectories')]
     public function testIsReadyIfAnyDirectoryExists(string $existing, string $missing): void
     {
         mkdir('vendor/ua-parser/uap-php/uap-core/' . $existing, recursive: true);
@@ -239,7 +239,7 @@ final class UapCoreSourceTest extends AbstractSourceTestCase
      * @throws SourceException
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideClientFiles')]
+    #[DataProvider(methodName: 'provideClientFiles')]
     public function testClientFiles(string $file): void
     {
         $this->writeFile($file, 'test_cases: [{user_agent_string: test-agent, family: Client}]');

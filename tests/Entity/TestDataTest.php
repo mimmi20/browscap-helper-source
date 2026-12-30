@@ -37,7 +37,7 @@ final class TestDataTest extends TestCase
      *
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideDates')]
+    #[DataProvider(methodName: 'provideDates')]
     public function testDatesAreTakenFromAllSources(
         array $sources,
         string | null $expectedFirst,
@@ -101,7 +101,7 @@ final class TestDataTest extends TestCase
      *
      * @throws ExpectationFailedException
      */
-    #[DataProvider('provideSources')]
+    #[DataProvider(methodName: 'provideSources')]
     public function testWithSources(array $old, array $new, array $expected): void
     {
         $object = $this->createObject($old);
