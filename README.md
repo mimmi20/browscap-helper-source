@@ -93,5 +93,7 @@ Some values in the result have changed too:
 
 - `EndorphinSource`: the version is no longer part of the platform name, `Windows10` is now `Windows` with the version `10.0.0`.
   Manufacturers like `Xiaomi` are now the brand of the device, they were the device name before.
+- `MatomoSource`: the device name is now `null` if the model is empty.
+- `UapCoreSource`: the browser name and the platform name `Other` are now `null`.
 - `WootheeSource`: the model of a mobile phone is now the device name, it was the version of the browser before. The browser
   name `UNKNOWN` is now `null`.

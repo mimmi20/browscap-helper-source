@@ -246,12 +246,7 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                         $agents[$agent]['device']['name']  = $data['model'] ?? null;
                         $agents[$agent]['device']['brand'] = $data['brand'] ?? null;
 
-                        // "Other" means that the device was not detected
-                        $family = $data['family'] ?? null;
-
-                        $agents[$agent]['device']['marketingName'] = $family === 'Other'
-                            ? null
-                            : $family;
+                        $agents[$agent]['device']['marketingName'] = $this->getFamily($data);
 
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;
@@ -259,7 +254,7 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                         break;
                     case 'test_os.yaml':
                     case 'additional_os_tests.yaml':
-                        $agents[$agent]['platform']['name'] = $data['family'] ?? null;
+                        $agents[$agent]['platform']['name'] = $this->getFamily($data);
 
                         $agents[$agent]['platform']['version'] = $this->createVersionString($data);
 
@@ -272,7 +267,7 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                     case 'opera_mini_user_agent_strings.yaml':
                     case 'pgts_browser_list.yaml':
                     case 'podcasting_user_agent_strings.yaml':
-                        $agents[$agent]['client']['name'] = $data['family'] ?? null;
+                        $agents[$agent]['client']['name'] = $this->getFamily($data);
 
                         $agents[$agent]['client']['version'] = $this->createVersionString($data);
 
@@ -352,6 +347,19 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                 sourceName: $this->getName(),
             );
         }
+    }
+
+    /**
+     * @param array<mixed> $data
+     *
+     * @throws void
+     */
+    private function getFamily(array $data): string | null
+    {
+        $family = $data['family'] ?? null;
+
+        // "Other" means that nothing was detected
+        return is_string($family) && $family !== 'Other' ? $family : null;
     }
 
     /**

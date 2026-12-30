@@ -298,6 +298,27 @@ final class UapCoreSourceTest extends AbstractSourceTestCase
         $this->readProperties();
     }
 
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    public function testNotDetectedNames(): void
+    {
+        $this->writeFile(
+            'test_os.yaml',
+            'test_cases: [{user_agent_string: test-agent, family: Other}]',
+        );
+        $this->writeFile(
+            'test_ua.yaml',
+            'test_cases: [{user_agent_string: test-agent, family: Other}]',
+        );
+
+        $result = $this->readSingleProperty()->getResult();
+
+        self::assertNull($result->getOs()->getName());
+        self::assertNull($result->getBrowser()->getName());
+    }
+
     /** @throws void */
     #[Override]
     protected function createSource(): OutputAwareInterface & SourceInterface

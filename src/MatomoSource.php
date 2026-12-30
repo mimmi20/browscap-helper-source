@@ -212,7 +212,7 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
                             'brand' => !empty($row['device']['brand'])
                                 ? AbstractDeviceParser::getFullName($row['device']['brand'])
                                 : null,
-                            'deviceName' => $row['device']['model'] ?? null,
+                            'deviceName' => ($row['device']['model'] ?? '') === '' ? null : $row['device']['model'],
                             'display' => [
                                 'height' => null,
                                 'size' => null,

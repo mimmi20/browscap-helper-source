@@ -244,6 +244,40 @@ final class MatomoSourceTest extends AbstractSourceTestCase
         yield 'empty' => ['', Architecture::unknown];
     }
 
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideModels')]
+    public function testDeviceName(string $model, string | null $expected): void
+    {
+        $this->writeFile(
+            'a.yml',
+            '[{user_agent: test-agent, device: {type: tv, model: ' . $model . '}}]',
+        );
+
+        self::assertSame(
+            $expected,
+            $this->readSingleProperty()->getResult()->getDevice()->getDeviceName(),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string, string|null}>
+     *
+     * @throws void
+     */
+    public static function provideModels(): iterable
+    {
+        yield 'known' => ['Bravia', 'Bravia'];
+
+        yield 'numeric' => ['8110', '8110'];
+
+        yield 'zero' => ['"0"', '0'];
+
+        yield 'empty' => ['""', null];
+    }
+
     /** @throws void */
     #[Override]
     protected function createSource(): OutputAwareInterface & SourceInterface
