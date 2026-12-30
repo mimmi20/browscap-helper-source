@@ -278,6 +278,36 @@ final class MatomoSourceTest extends AbstractSourceTestCase
         yield 'empty' => ['""', null];
     }
 
+    /**
+     * @throws SourceException
+     * @throws UnexpectedValueException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideOsVersions')]
+    public function testOsVersion(string $version, string | null $expected): void
+    {
+        $this->writeFile(
+            'a.yml',
+            '[{user_agent: test-agent, os: {name: Nintendo Mobile, version: ' . $version . '}}]',
+        );
+
+        $property = $this->readSingleProperty();
+
+        self::assertSame($expected, $property->getResult()->getOs()->getVersion()->getVersion());
+    }
+
+    /**
+     * @return iterable<string, array{string, string|null}>
+     *
+     * @throws void
+     */
+    public static function provideOsVersions(): iterable
+    {
+        yield 'version' => ['"3.1"', '3.1.0'];
+
+        yield 'name of the console' => ['3DS', null];
+    }
+
     /** @throws void */
     #[Override]
     protected function createSource(): OutputAwareInterface & SourceInterface

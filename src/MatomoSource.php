@@ -231,7 +231,8 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => $row['os']['name'] ?? null,
-                            'version' => $row['os']['version'] ?? null,
+                            // "3DS" is the name of the console, but it would be read as version 3
+                            'version' => ($row['os']['version'] ?? null) === '3DS' ? null : $row['os']['version'] ?? null,
                         ],
                         client: [
                             'bits' => null,
