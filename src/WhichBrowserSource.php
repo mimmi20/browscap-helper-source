@@ -307,20 +307,11 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
     /** @throws void */
     private function mapDeviceType(string | null $type, string | null $subtype): string | null
     {
-        return match ($type) {
-            'mobile' => match ($subtype) {
-                'smart' => DeviceType::Smartphone->value,
-                'feature' => DeviceType::FeaturePhone->value,
-                default => DeviceType::MobileDevice->value,
-            },
-            'gaming' => $subtype === 'portable' ? DeviceType::MobileConsole->value : DeviceType::Console->value,
-            'pda' => DeviceType::MobileDevice->value,
-            'television' => DeviceType::Tv->value,
-            'ereader' => DeviceType::EbookReader->value,
-            'media' => DeviceType::MediaPlayer->value,
-            'camera' => DeviceType::DigitalCamera->value,
-            default => $type,
-        };
+        if ($type !== null && $subtype !== null && $subtype !== '') {
+            $type .= '-' . $subtype;
+        }
+
+        return DeviceType::fromName($type)->value;
     }
 
     /** @throws void */
