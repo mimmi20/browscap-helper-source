@@ -13,7 +13,8 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\OldTestProperties;
+use BrowscapHelper\Source\Entity\TestData;
+use BrowscapHelper\Source\Entity\TestProperties;
 use BrowscapHelper\Source\Exception\SourceException;
 use BrowserDetector\Iterator\FilterIterator;
 use Override;
@@ -42,6 +43,7 @@ use const STR_PAD_RIGHT;
 
 final class EndorphinSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -72,7 +74,7 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, OldTestProperties>
+     * @return iterable<non-empty-string, TestProperties>
      *
      * @throws SourceException
      */
@@ -228,7 +230,7 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
                 $expected = [
                     'client' => [
                         'name' => $provider['checkList']['name'],
-                        'type' => 'robot',
+                        'type' => 'bot',
                     ],
                     'raw' => $provider['checkList'],
                 ];
@@ -263,61 +265,67 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
         foreach ($agents as $agent) {
             $uid = Uuid::uuid4()->toString();
 
-            yield $uid => new OldTestProperties(
-                headers: ['user-agent' => $agent['headers']['user-agent']],
-                device: [
-                    'architecture' => null,
-                    'brand' => null,
-                    'deviceName' => is_string(
-                        $agent['device']['name'] ?? null,
-                    ) ? $agent['device']['name'] : null,
-                    'display' => [
-                        'height' => null,
-                        'size' => null,
-                        'touch' => null,
-                        'width' => null,
+            $headers = ['user-agent' => $agent['headers']['user-agent']];
+
+            yield $uid => new TestProperties(
+                result: $this->createResult(
+                    headers: $headers,
+                    device: [
+                        'architecture' => null,
+                        'brand' => null,
+                        'deviceName' => is_string(
+                            $agent['device']['name'] ?? null,
+                        ) ? $agent['device']['name'] : null,
+                        'display' => [
+                            'height' => null,
+                            'size' => null,
+                            'touch' => null,
+                            'width' => null,
+                        ],
+                        'dualOrientation' => null,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'simCount' => null,
+                        'type' => is_string(
+                            $agent['device']['type'] ?? null,
+                        ) ? $agent['device']['type'] : null,
+                        'bits' => null,
                     ],
-                    'dualOrientation' => null,
-                    'manufacturer' => null,
-                    'marketingName' => null,
-                    'simCount' => null,
-                    'type' => is_string(
-                        $agent['device']['type'] ?? null,
-                    ) ? $agent['device']['type'] : null,
-                    'bits' => null,
-                ],
-                os: [
-                    'bits' => null,
-                    'manufacturer' => null,
-                    'marketingName' => null,
-                    'name' => is_string($agent['os']['name'] ?? null) ? $agent['os']['name'] : null,
-                    'version' => null,
-                ],
-                client: [
-                    'bits' => null,
-                    'manufacturer' => null,
-                    'modus' => null,
-                    'name' => is_string($agent['client']['name']) ? $agent['client']['name'] : null,
-                    'type' => is_string(
-                        $agent['client']['type'] ?? null,
-                    ) ? $agent['client']['type'] : null,
-                    'version' => null,
-                ],
-                engine: [
-                    'manufacturer' => $agent['engine']['manufacturer'],
-                    'name' => is_string($agent['engine']['name']) ? $agent['engine']['name'] : null,
-                    'version' => $agent['engine']['version'],
-                ],
+                    os: [
+                        'bits' => null,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'name' => is_string($agent['os']['name'] ?? null) ? $agent['os']['name'] : null,
+                        'version' => null,
+                    ],
+                    client: [
+                        'bits' => null,
+                        'manufacturer' => null,
+                        'modus' => null,
+                        'name' => is_string($agent['client']['name']) ? $agent['client']['name'] : null,
+                        'type' => is_string(
+                            $agent['client']['type'] ?? null,
+                        ) ? $agent['client']['type'] : null,
+                        'version' => null,
+                    ],
+                    engine: [
+                        'manufacturer' => $agent['engine']['manufacturer'],
+                        'name' => is_string($agent['engine']['name']) ? $agent['engine']['name'] : null,
+                        'version' => $agent['engine']['version'],
+                    ],
+                ),
+                testData: new TestData(
+                    headers: $headers,
+                    sources: [
+                        $this->getName() => [
+                            'date-first' => null,
+                            'date-last' => null,
+                        ],
+                    ],
+                ),
                 file: $agent['file'],
-                dateFirst: null,
-                dateLast: null,
                 raw: $agent['raw'],
-                sources: [
-                    $this->getName() => [
-                        'date-first' => null,
-                        'date-last' => null,
-                    ],
-                ],
+                sourceName: $this->getName(),
             );
         }
     }

@@ -13,7 +13,8 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\OldTestProperties;
+use BrowscapHelper\Source\Entity\TestData;
+use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
 use JsonException;
 use Override;
@@ -21,16 +22,6 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
-use UaBrowserType\Type as ClientType;
-use UaDeviceType\Type as DeviceType;
-use UaResult\Bits\Bits;
-use UaResult\Browser\Browser;
-use UaResult\Device\Architecture;
-use UaResult\Device\Device;
-use UaResult\Device\Display;
-use UaResult\Engine\Engine;
-use UaResult\Os\Os;
-use UaResult\Result\Result;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -53,6 +44,7 @@ use const STR_PAD_RIGHT;
 
 final class BrowserDetectorSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -83,7 +75,7 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
     }
 
     /**
-     * @return iterable<non-empty-string, OldTestProperties>
+     * @return iterable<non-empty-string, TestProperties>
      *
      * @throws Exception\SourceException
      */
@@ -157,100 +149,62 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
 
                 $uid = Uuid::uuid4()->toString();
 
-                /*
-                new Result(
-                    headers: $headers,
-                    device: new Device(
-                        architecture: Architecture::tryFrom($data['device']['architecture'] ?? '')
-                        ?? Architecture::unknown,
-                        deviceName: $data['device']['deviceName'] ?? null,
-                        marketingName: $data['device']['marketingName'] ?? null,
-                        manufacturer: $deviceManufacturer,
-                        brand: $deviceBrand,
-                        type: DeviceType::fromName($data['device']['type'] ?? null),
-                        display: new Display(
-                            width: $data['device']['display']['width'] ?? null,
-                            height: $data['device']['display']['height'] ?? null,
-                            touch: $data['device']['display']['touch'] ?? null,
-                            size: $data['device']['display']['size'] ?? null,
-                        ),
-                        dualOrientation: $data['device']['dualOrientation'] ?? null,
-                        simCount: $data['device']['simCount'] ?? null,
-                        bits: Bits::tryFrom($data['device']['bits'] ?? 0) ?? Bits::unknown,
-                        isMobile: $data['device']['ismobile'] ?? null,
-                    ),
-                    os: new Os(
-                        name: $data['os']['name'] ?? null,
-                        marketingName: $data['os']['marketingName'] ?? null,
-                        manufacturer: $osManufacturer,
-                        version: $osVersion,
-                        bits: Bits::tryFrom($data['os']['bits'] ?? 0) ?? Bits::unknown,
-                    ),
-                    browser: new Browser(
-                        name: $data['client']['name'] ?? null,
-                        manufacturer: $clientManufacturer,
-                        version: $clientVersion,
-                        type: ClientType::fromName($data['client']['type'] ?? null),
-                        bits: Bits::tryFrom($data['client']['bits'] ?? 0) ?? Bits::unknown,
-                        modus: $data['client']['modus'] ?? null,
-                    ),
-                    engine: new Engine(
-                        name: $data['engine']['name'] ?? null,
-                        manufacturer: $engineManufacturer,
-                        version: $engineVersion,
-                    ),
-                )
-                /**/
+                $headers = array_change_key_case($test['headers'], CASE_LOWER);
 
-                yield $uid => new OldTestProperties(
-                    headers: array_change_key_case($test['headers'], CASE_LOWER),
-                    device: [
-                        'architecture' => $test['device']['architecture'],
-                        'brand' => $test['device']['brand'],
-                        'deviceName' => $test['device']['deviceName'],
-                        'display' => [
-                            'height' => $test['device']['display']['height'],
-                            'size' => $test['device']['display']['size'],
-                            'touch' => $test['device']['display']['touch'],
-                            'width' => $test['device']['display']['width'],
+                yield $uid => new TestProperties(
+                    result: $this->createResult(
+                        headers: $headers,
+                        device: [
+                            'architecture' => $test['device']['architecture'],
+                            'brand' => $test['device']['brand'],
+                            'deviceName' => $test['device']['deviceName'],
+                            'display' => [
+                                'height' => $test['device']['display']['height'],
+                                'size' => $test['device']['display']['size'],
+                                'touch' => $test['device']['display']['touch'],
+                                'width' => $test['device']['display']['width'],
+                            ],
+                            'dualOrientation' => $test['device']['dualOrientation'] ?? null,
+                            'manufacturer' => $test['device']['manufacturer'],
+                            'marketingName' => $test['device']['marketingName'],
+                            'simCount' => $test['device']['simCount'] ?? null,
+                            'type' => $test['device']['type'],
+                            'bits' => $test['device']['bits'] ?? null,
+                            'ismobile' => $test['device']['ismobile'] ?? null,
                         ],
-                        'dualOrientation' => $test['device']['dualOrientation'] ?? null,
-                        'manufacturer' => $test['device']['manufacturer'],
-                        'marketingName' => $test['device']['marketingName'],
-                        'simCount' => $test['device']['simCount'] ?? null,
-                        'type' => $test['device']['type'],
-                        'bits' => $test['device']['bits'] ?? null,
-                    ],
-                    os: [
-                        'bits' => $test['os']['bits'] ?? null,
-                        'manufacturer' => $test['os']['manufacturer'],
-                        'marketingName' => $test['os']['marketingName'],
-                        'name' => $test['os']['name'],
-                        'version' => $test['os']['version'] ?? null,
-                    ],
-                    client: [
-                        'bits' => $test['client']['bits'] ?? null,
-                        'manufacturer' => $test['client']['manufacturer'] ?? null,
-                        'modus' => $test['client']['modus'] ?? null,
-                        'name' => $test['client']['name'] ?? null,
-                        'type' => $test['client']['type'] ?? null,
-                        'version' => $test['client']['version'] ?? null,
-                    ],
-                    engine: [
-                        'manufacturer' => $test['engine']['manufacturer'],
-                        'name' => $test['engine']['name'],
-                        'version' => $test['engine']['version'],
-                    ],
+                        os: [
+                            'bits' => $test['os']['bits'] ?? null,
+                            'manufacturer' => $test['os']['manufacturer'],
+                            'marketingName' => $test['os']['marketingName'],
+                            'name' => $test['os']['name'],
+                            'version' => $test['os']['version'] ?? null,
+                        ],
+                        client: [
+                            'bits' => $test['client']['bits'] ?? null,
+                            'manufacturer' => $test['client']['manufacturer'] ?? null,
+                            'modus' => $test['client']['modus'] ?? null,
+                            'name' => $test['client']['name'] ?? null,
+                            'type' => $test['client']['type'] ?? null,
+                            'version' => $test['client']['version'] ?? null,
+                        ],
+                        engine: [
+                            'manufacturer' => $test['engine']['manufacturer'],
+                            'name' => $test['engine']['name'],
+                            'version' => $test['engine']['version'],
+                        ],
+                    ),
+                    testData: new TestData(
+                        headers: $headers,
+                        sources: [
+                            $this->getName() => [
+                                'date-first' => null,
+                                'date-last' => null,
+                            ],
+                        ],
+                    ),
                     file: $filepath,
-                    dateFirst: null,
-                    dateLast: null,
                     raw: $test,
-                    sources: [
-                        $this->getName() => [
-                            'date-first' => null,
-                            'date-last' => null,
-                        ],
-                    ],
+                    sourceName: $this->getName(),
                 );
             }
         }

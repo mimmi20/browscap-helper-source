@@ -14,7 +14,8 @@ declare(strict_types = 1);
 namespace BrowscapHelper\Source;
 
 use AppendIterator;
-use BrowscapHelper\Source\Entity\OldTestProperties;
+use BrowscapHelper\Source\Entity\TestData;
+use BrowscapHelper\Source\Entity\TestProperties;
 use BrowscapHelper\Source\Exception\SourceException;
 use BrowserDetector\Iterator\FilterIterator;
 use Override;
@@ -49,13 +50,17 @@ use const STR_PAD_RIGHT;
 
 final class UapCoreSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
 
     private const string NAME = 'ua-parser/uap-core';
 
-    private const string PATH = 'vendor/ua-parser/uap-core/tests';
+    private const array PATHS = [
+        'vendor/ua-parser/uap-php/uap-core/tests',
+        'vendor/ua-parser/uap-php/uap-core/test_resources',
+    ];
 
     /** @throws void */
     public function __construct()
@@ -67,36 +72,36 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
     #[Override]
     public function isReady(string $parentMessage): bool
     {
-        if (file_exists(self::PATH)) {
-            return false;
+        $notFound = [];
+        $anyFound = false;
+
+        foreach (self::PATHS as $path) {
+            if (!file_exists($path)) {
+                $notFound[] = $path;
+
+                continue;
+            }
+
+            $anyFound = true;
         }
 
-        $this->writeln(
-            "\r" . '<error>' . $parentMessage . sprintf('- path %s not found', self::PATH) . '</error>',
-        );
+        foreach ($notFound as $path) {
+            $this->writeln(
+                "\r" . '<error>' . $parentMessage . sprintf('- path %s not found', $path) . '</error>',
+            );
+        }
 
-        return false;
+        return $anyFound;
     }
 
     /**
-     * @return iterable<non-empty-string, OldTestProperties>
+     * @return iterable<non-empty-string, TestProperties>
      *
      * @throws SourceException
      */
     #[Override]
     public function getProperties(string $parentMessage, int &$messageLength = 0): iterable
     {
-        $message = $parentMessage . sprintf('- reading path %s', self::PATH);
-
-        if (mb_strlen($message) > $messageLength) {
-            $messageLength = mb_strlen($message);
-        }
-
-        $this->write(
-            "\r" . '<info>' . mb_str_pad($message, $messageLength, ' ', STR_PAD_RIGHT) . '</info>',
-            options: OutputInterface::VERBOSITY_VERBOSE,
-        );
-
         $agents = [];
         $base   = [
             'client' => [
@@ -144,38 +149,27 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
             'raw' => [],
         ];
 
-        $message = $parentMessage . sprintf('- reading path %s', self::PATH);
-
-        if (mb_strlen($message) > $messageLength) {
-            $messageLength = mb_strlen($message);
-        }
-
-        $this->write(
-            "\r" . '<info>' . mb_str_pad($message, $messageLength, ' ', STR_PAD_RIGHT) . '</info>',
-            newline: false,
-            options: OutputInterface::VERBOSITY_VERBOSE,
-        );
-
         $appendIter = new AppendIterator();
 
-        if (file_exists('vendor/ua-parser/uap-core/tests')) {
-            try {
-                $appendIter->append(
-                    new RecursiveIteratorIterator(
-                        new RecursiveDirectoryIterator('vendor/ua-parser/uap-core/tests'),
-                    ),
-                );
-            } catch (UnexpectedValueException $e) {
-                throw new SourceException($e->getMessage(), 0, $e);
+        foreach (self::PATHS as $path) {
+            if (!file_exists($path)) {
+                continue;
             }
-        }
 
-        if (file_exists('vendor/ua-parser/uap-core/test_resources')) {
+            $message = $parentMessage . sprintf('- reading path %s', $path);
+
+            if (mb_strlen($message) > $messageLength) {
+                $messageLength = mb_strlen($message);
+            }
+
+            $this->write(
+                "\r" . '<info>' . mb_str_pad($message, $messageLength, ' ', STR_PAD_RIGHT) . '</info>',
+                options: OutputInterface::VERBOSITY_VERBOSE,
+            );
+
             try {
                 $appendIter->append(
-                    new RecursiveIteratorIterator(
-                        new RecursiveDirectoryIterator('vendor/ua-parser/uap-core/test_resources'),
-                    ),
+                    new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path)),
                 );
             } catch (UnexpectedValueException $e) {
                 throw new SourceException($e->getMessage(), 0, $e);
@@ -259,14 +253,10 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                     case 'additional_os_tests.yaml':
                         $agents[$agent]['platform']['name'] = $data['family'] ?? null;
 
-                        $majorVersion = !empty($data['major']) && is_string($data['major'])
-                            ? $data['major']
-                            : '';
-                        $minorVersion = !empty($data['minor']) && is_string($data['minor'])
-                            ? $data['minor']
-                            : '';
-
-                        $agents[$agent]['platform']['version'] = $majorVersion . $minorVersion;
+                        $agents[$agent]['platform']['version'] = $this->createVersionString(
+                            $data['major'] ?? null,
+                            $data['minor'] ?? null,
+                        );
 
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;
@@ -276,16 +266,13 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                     case 'firefox_user_agent_strings.yaml':
                     case 'opera_mini_user_agent_strings.yaml':
                     case 'pgts_browser_list.yaml':
+                    case 'podcasting_user_agent_strings.yaml':
                         $agents[$agent]['client']['name'] = $data['family'] ?? null;
 
-                        $majorVersion = !empty($data['major']) && is_string($data['major'])
-                            ? $data['major']
-                            : '';
-                        $minorVersion = !empty($data['minor']) && is_string($data['minor'])
-                            ? $data['minor']
-                            : '';
-
-                        $agents[$agent]['client']['version'] = $majorVersion . $minorVersion;
+                        $agents[$agent]['client']['version'] = $this->createVersionString(
+                            $data['major'] ?? null,
+                            $data['minor'] ?? null,
+                        );
 
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;
@@ -298,58 +285,82 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
         foreach ($agents as $agent) {
             $uid = Uuid::uuid4()->toString();
 
-            yield $uid => new OldTestProperties(
-                headers: array_change_key_case($agent['headers'], CASE_LOWER),
-                device: [
-                    'architecture' => null,
-                    'brand' => is_string($agent['device']['brand']) ? $agent['device']['brand'] : null,
-                    'deviceName' => is_string(
-                        $agent['device']['name'] ?? null,
-                    ) ? $agent['device']['name'] : null,
-                    'display' => [
-                        'height' => null,
-                        'size' => null,
-                        'touch' => null,
-                        'width' => null,
+            $headers = array_change_key_case($agent['headers'], CASE_LOWER);
+
+            yield $uid => new TestProperties(
+                result: $this->createResult(
+                    headers: $headers,
+                    device: [
+                        'architecture' => null,
+                        'brand' => is_string(
+                            $agent['device']['brand'],
+                        ) ? $agent['device']['brand'] : null,
+                        'deviceName' => is_string(
+                            $agent['device']['name'] ?? null,
+                        ) ? $agent['device']['name'] : null,
+                        'display' => [
+                            'height' => null,
+                            'size' => null,
+                            'touch' => null,
+                            'width' => null,
+                        ],
+                        'dualOrientation' => null,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'simCount' => null,
+                        'type' => null,
+                        'bits' => null,
                     ],
-                    'dualOrientation' => null,
-                    'manufacturer' => null,
-                    'marketingName' => null,
-                    'simCount' => null,
-                    'type' => null,
-                    'bits' => null,
-                ],
-                os: [
-                    'bits' => null,
-                    'manufacturer' => null,
-                    'marketingName' => null,
-                    'name' => is_string($agent['platform']['name']) ? $agent['platform']['name'] : null,
-                    'version' => $agent['platform']['version'] ?? null,
-                ],
-                client: [
-                    'bits' => null,
-                    'manufacturer' => null,
-                    'modus' => null,
-                    'name' => is_string($agent['client']['name']) ? $agent['client']['name'] : null,
-                    'type' => null,
-                    'version' => $agent['client']['version'] ?? null,
-                ],
-                engine: [
-                    'manufacturer' => null,
-                    'name' => null,
-                    'version' => null,
-                ],
+                    os: [
+                        'bits' => null,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'name' => is_string(
+                            $agent['platform']['name'],
+                        ) ? $agent['platform']['name'] : null,
+                        'version' => $agent['platform']['version'] ?? null,
+                    ],
+                    client: [
+                        'bits' => null,
+                        'manufacturer' => null,
+                        'modus' => null,
+                        'name' => is_string($agent['client']['name']) ? $agent['client']['name'] : null,
+                        'type' => null,
+                        'version' => $agent['client']['version'] ?? null,
+                    ],
+                    engine: [
+                        'manufacturer' => null,
+                        'name' => null,
+                        'version' => null,
+                    ],
+                ),
+                testData: new TestData(
+                    headers: $headers,
+                    sources: [
+                        $this->getName() => [
+                            'date-first' => null,
+                            'date-last' => null,
+                        ],
+                    ],
+                ),
                 file: null,
-                dateFirst: null,
-                dateLast: null,
                 raw: $agent['raw'],
-                sources: [
-                    $this->getName() => [
-                        'date-first' => null,
-                        'date-last' => null,
-                    ],
-                ],
+                sourceName: $this->getName(),
             );
         }
+    }
+
+    /** @throws void */
+    private function createVersionString(mixed $major, mixed $minor): string | null
+    {
+        if (!is_string($major) || $major === '') {
+            return null;
+        }
+
+        if (!is_string($minor) || $minor === '') {
+            return $major;
+        }
+
+        return $major . '.' . $minor;
     }
 }

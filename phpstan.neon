@@ -9,6 +9,7 @@ parameters:
 
   paths:
     - src
+    - tests
 
   scanFiles:
     - %currentWorkingDirectory%/vendor/autoload.php
@@ -139,7 +140,7 @@ parameters:
       paths:
         - src/UaParserJsSource.php
     -
-      identifier: shipmonk.deadConstant
+      identifier: argument.named
     -
       identifier: shipmonk.deadMethod
 

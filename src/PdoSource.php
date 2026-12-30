@@ -13,7 +13,8 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\OldTestProperties;
+use BrowscapHelper\Source\Entity\TestData;
+use BrowscapHelper\Source\Entity\TestProperties;
 use JsonException;
 use Override;
 use PDO;
@@ -50,6 +51,7 @@ use const STR_PAD_RIGHT;
  */
 final class PdoSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
 
@@ -83,7 +85,7 @@ final class PdoSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, OldTestProperties>
+     * @return iterable<non-empty-string, TestProperties>
      *
      * @throws Exception\SourceException
      */
@@ -165,59 +167,63 @@ final class PdoSource implements OutputAwareInterface, SourceInterface
 
                 $uid = Uuid::uuid4()->toString();
 
-                yield $uid => new OldTestProperties(
-                    headers: $lowerHeaders,
-                    device: [
-                        'architecture' => null,
-                        'brand' => null,
-                        'deviceName' => null,
-                        'display' => [
-                            'height' => null,
-                            'size' => null,
-                            'touch' => null,
-                            'width' => null,
+                yield $uid => new TestProperties(
+                    result: $this->createResult(
+                        headers: $lowerHeaders,
+                        device: [
+                            'architecture' => null,
+                            'brand' => null,
+                            'deviceName' => null,
+                            'display' => [
+                                'height' => null,
+                                'size' => null,
+                                'touch' => null,
+                                'width' => null,
+                            ],
+                            'dualOrientation' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'simCount' => null,
+                            'type' => null,
+                            'bits' => null,
                         ],
-                        'dualOrientation' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'simCount' => null,
-                        'type' => null,
-                        'bits' => null,
-                    ],
-                    os: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'name' => null,
-                        'version' => null,
-                    ],
-                    client: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'modus' => null,
-                        'name' => null,
-                        'type' => null,
-                        'version' => null,
-                    ],
-                    engine: [
-                        'manufacturer' => null,
-                        'name' => null,
-                        'version' => null,
-                    ],
+                        os: [
+                            'bits' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'name' => null,
+                            'version' => null,
+                        ],
+                        client: [
+                            'bits' => null,
+                            'manufacturer' => null,
+                            'modus' => null,
+                            'name' => null,
+                            'type' => null,
+                            'version' => null,
+                        ],
+                        engine: [
+                            'manufacturer' => null,
+                            'name' => null,
+                            'version' => null,
+                        ],
+                    ),
+                    testData: new TestData(
+                        headers: $lowerHeaders,
+                        sources: [
+                            $this->getName() => [
+                                'date-first' => is_string(
+                                    $row['date'],
+                                ) && $row['date'] !== '' ? $row['date'] : null,
+                                'date-last' => is_string(
+                                    $row['date'],
+                                ) && $row['date'] !== '' ? $row['date'] : null,
+                            ],
+                        ],
+                    ),
                     file: null,
-                    dateFirst: is_string($row['date']) && $row['date'] !== '' ? $row['date'] : null,
-                    dateLast: is_string($row['date']) && $row['date'] !== '' ? $row['date'] : null,
                     raw: $row,
-                    sources: [
-                        $this->getName() => [
-                            'date-first' => is_string(
-                                $row['date'],
-                            ) && $row['date'] !== '' ? $row['date'] : null,
-                            'date-last' => is_string(
-                                $row['date'],
-                            ) && $row['date'] !== '' ? $row['date'] : null,
-                        ],
-                    ],
+                    sourceName: $this->getName(),
                 );
             }
         } catch (PDOException $e) {

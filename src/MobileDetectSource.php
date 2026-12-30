@@ -13,7 +13,8 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\OldTestProperties;
+use BrowscapHelper\Source\Entity\TestData;
+use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
 use Override;
 use Ramsey\Uuid\Uuid;
@@ -36,6 +37,7 @@ use const STR_PAD_RIGHT;
 
 final class MobileDetectSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -66,7 +68,7 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, OldTestProperties>
+     * @return iterable<non-empty-string, TestProperties>
      *
      * @throws Exception\SourceException
      */
@@ -124,55 +126,61 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
 
                     $uid = Uuid::uuid4()->toString();
 
-                    yield $uid => new OldTestProperties(
-                        headers: ['user-agent' => $agent],
-                        device: [
-                            'architecture' => null,
-                            'brand' => null,
-                            'deviceName' => $testData['model'] ?? null,
-                            'display' => [
-                                'height' => null,
-                                'size' => null,
-                                'touch' => null,
-                                'width' => null,
+                    $headers = ['user-agent' => $agent];
+
+                    yield $uid => new TestProperties(
+                        result: $this->createResult(
+                            headers: $headers,
+                            device: [
+                                'architecture' => null,
+                                'brand' => null,
+                                'deviceName' => $testData['model'] ?? null,
+                                'display' => [
+                                    'height' => null,
+                                    'size' => null,
+                                    'touch' => null,
+                                    'width' => null,
+                                ],
+                                'dualOrientation' => null,
+                                'manufacturer' => null,
+                                'marketingName' => null,
+                                'simCount' => null,
+                                'type' => isset($testData['isMobile']) && $testData['isMobile'] ? 'mobile-device' : null,
+                                'bits' => null,
                             ],
-                            'dualOrientation' => null,
-                            'manufacturer' => null,
-                            'marketingName' => null,
-                            'simCount' => null,
-                            'type' => isset($testData['isMobile']) && $testData['isMobile'] ? 'mobile-device' : null,
-                            'bits' => null,
-                        ],
-                        os: [
-                            'bits' => null,
-                            'manufacturer' => null,
-                            'marketingName' => null,
-                            'name' => null,
-                            'version' => null,
-                        ],
-                        client: [
-                            'bits' => null,
-                            'manufacturer' => null,
-                            'modus' => null,
-                            'name' => null,
-                            'type' => null,
-                            'version' => null,
-                        ],
-                        engine: [
-                            'manufacturer' => null,
-                            'name' => null,
-                            'version' => null,
-                        ],
+                            os: [
+                                'bits' => null,
+                                'manufacturer' => null,
+                                'marketingName' => null,
+                                'name' => null,
+                                'version' => null,
+                            ],
+                            client: [
+                                'bits' => null,
+                                'manufacturer' => null,
+                                'modus' => null,
+                                'name' => null,
+                                'type' => null,
+                                'version' => null,
+                            ],
+                            engine: [
+                                'manufacturer' => null,
+                                'name' => null,
+                                'version' => null,
+                            ],
+                        ),
+                        testData: new TestData(
+                            headers: $headers,
+                            sources: [
+                                $this->getName() => [
+                                    'date-first' => null,
+                                    'date-last' => null,
+                                ],
+                            ],
+                        ),
                         file: $filepath,
-                        dateFirst: null,
-                        dateLast: null,
                         raw: $testData,
-                        sources: [
-                            $this->getName() => [
-                                'date-first' => null,
-                                'date-last' => null,
-                            ],
-                        ],
+                        sourceName: $this->getName(),
                     );
                 }
             }

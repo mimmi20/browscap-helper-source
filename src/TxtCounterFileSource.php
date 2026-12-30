@@ -13,7 +13,8 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\OldTestProperties;
+use BrowscapHelper\Source\Entity\TestData;
+use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
 use Override;
 use Ramsey\Uuid\Uuid;
@@ -40,6 +41,7 @@ use const STR_PAD_RIGHT;
 
 final class TxtCounterFileSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -68,7 +70,7 @@ final class TxtCounterFileSource implements OutputAwareInterface, SourceInterfac
     }
 
     /**
-     * @return iterable<non-empty-string, OldTestProperties>
+     * @return iterable<non-empty-string, TestProperties>
      *
      * @throws Exception\SourceException
      */
@@ -139,55 +141,61 @@ final class TxtCounterFileSource implements OutputAwareInterface, SourceInterfac
 
                 $uid = Uuid::uuid4()->toString();
 
-                yield $uid => new OldTestProperties(
-                    headers: ['user-agent' => $parts[1]],
-                    device: [
-                        'architecture' => null,
-                        'brand' => null,
-                        'deviceName' => null,
-                        'display' => [
-                            'height' => null,
-                            'size' => null,
-                            'touch' => null,
-                            'width' => null,
+                $headers = ['user-agent' => $parts[1]];
+
+                yield $uid => new TestProperties(
+                    result: $this->createResult(
+                        headers: $headers,
+                        device: [
+                            'architecture' => null,
+                            'brand' => null,
+                            'deviceName' => null,
+                            'display' => [
+                                'height' => null,
+                                'size' => null,
+                                'touch' => null,
+                                'width' => null,
+                            ],
+                            'dualOrientation' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'simCount' => null,
+                            'type' => null,
+                            'bits' => null,
                         ],
-                        'dualOrientation' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'simCount' => null,
-                        'type' => null,
-                        'bits' => null,
-                    ],
-                    os: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'name' => null,
-                        'version' => null,
-                    ],
-                    client: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'modus' => null,
-                        'name' => null,
-                        'type' => null,
-                        'version' => null,
-                    ],
-                    engine: [
-                        'manufacturer' => null,
-                        'name' => null,
-                        'version' => null,
-                    ],
+                        os: [
+                            'bits' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'name' => null,
+                            'version' => null,
+                        ],
+                        client: [
+                            'bits' => null,
+                            'manufacturer' => null,
+                            'modus' => null,
+                            'name' => null,
+                            'type' => null,
+                            'version' => null,
+                        ],
+                        engine: [
+                            'manufacturer' => null,
+                            'name' => null,
+                            'version' => null,
+                        ],
+                    ),
+                    testData: new TestData(
+                        headers: $headers,
+                        sources: [
+                            $this->getName() => [
+                                'date-first' => null,
+                                'date-last' => null,
+                            ],
+                        ],
+                    ),
                     file: $filepath,
-                    dateFirst: null,
-                    dateLast: null,
                     raw: $parts,
-                    sources: [
-                        $this->getName() => [
-                            'date-first' => null,
-                            'date-last' => null,
-                        ],
-                    ],
+                    sourceName: $this->getName(),
                 );
             }
 

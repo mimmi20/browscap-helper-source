@@ -13,7 +13,8 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\OldTestProperties;
+use BrowscapHelper\Source\Entity\TestData;
+use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
 use Override;
 use Ramsey\Uuid\Uuid;
@@ -22,6 +23,8 @@ use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -43,6 +46,7 @@ use const STR_PAD_RIGHT;
 
 final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -73,7 +77,7 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, OldTestProperties>
+     * @return iterable<non-empty-string, TestProperties>
      *
      * @throws Exception\SourceException
      */
@@ -126,7 +130,7 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
             }
 
             foreach ($data as $row) {
-                /** @var array{result: array{browser: array{name?: string, version?: array{value?: string}|string, type?: string}, engine: array{name?: string, version?: array{value?: string}|string}, os: array{name?: string, version?: array{value?: string}|string}, device: array{type?: string, manufacturer?: string, model?: string}}} $row */
+                /** @var array{result: array{browser?: array{name?: string, version?: array{value?: string}|string, type?: string, subtype?: string}, engine: array{name?: string, version?: array{value?: string}|string}, os: array{name?: string, version?: array{value?: string}|string}, device: array{type?: string, subtype?: string, manufacturer?: string, model?: string}}} $row */
                 if (!is_array($row)) {
                     continue;
                 }
@@ -141,7 +145,6 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
                 $browserVersion = null;
 
                 assert(is_array($row['result']));
-                assert(is_array($row['result']['browser']));
 
                 if (isset($row['result']['browser']['name'])) {
                     $browserName = $row['result']['browser']['name'];
@@ -181,55 +184,64 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
 
                 $uid = Uuid::uuid4()->toString();
 
-                yield $uid => new OldTestProperties(
-                    headers: $lowerHeaders,
-                    device: [
-                        'architecture' => null,
-                        'brand' => $row['result']['device']['manufacturer'] ?? null,
-                        'deviceName' => $row['result']['device']['model'] ?? null,
-                        'display' => [
-                            'height' => null,
-                            'size' => null,
-                            'touch' => null,
-                            'width' => null,
+                yield $uid => new TestProperties(
+                    result: $this->createResult(
+                        headers: $lowerHeaders,
+                        device: [
+                            'architecture' => null,
+                            'brand' => $row['result']['device']['manufacturer'] ?? null,
+                            'deviceName' => $row['result']['device']['model'] ?? null,
+                            'display' => [
+                                'height' => null,
+                                'size' => null,
+                                'touch' => null,
+                                'width' => null,
+                            ],
+                            'dualOrientation' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'simCount' => null,
+                            'type' => $this->mapDeviceType(
+                                $row['result']['device']['type'] ?? null,
+                                $row['result']['device']['subtype'] ?? null,
+                            ),
+                            'bits' => null,
                         ],
-                        'dualOrientation' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'simCount' => null,
-                        'type' => $row['result']['device']['type'] ?? null,
-                        'bits' => null,
-                    ],
-                    os: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'name' => $osName,
-                        'version' => $osVersion,
-                    ],
-                    client: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'modus' => null,
-                        'name' => $browserName,
-                        'type' => $row['result']['browser']['subtype'] ?? $row['result']['browser']['type'] ?? null,
-                        'version' => $browserVersion,
-                    ],
-                    engine: [
-                        'manufacturer' => null,
-                        'name' => $engineName,
-                        'version' => $engineVersion,
-                    ],
+                        os: [
+                            'bits' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'name' => $osName,
+                            'version' => $osVersion,
+                        ],
+                        client: [
+                            'bits' => null,
+                            'manufacturer' => null,
+                            'modus' => null,
+                            'name' => $browserName,
+                            'type' => $this->mapClientType(
+                                $row['result']['browser']['subtype'] ?? $row['result']['browser']['type'] ?? null,
+                            ),
+                            'version' => $browserVersion,
+                        ],
+                        engine: [
+                            'manufacturer' => null,
+                            'name' => $engineName,
+                            'version' => $engineVersion,
+                        ],
+                    ),
+                    testData: new TestData(
+                        headers: $lowerHeaders,
+                        sources: [
+                            $this->getName() => [
+                                'date-first' => null,
+                                'date-last' => null,
+                            ],
+                        ],
+                    ),
                     file: $filepath,
-                    dateFirst: null,
-                    dateLast: null,
                     raw: $row,
-                    sources: [
-                        $this->getName() => [
-                            'date-first' => null,
-                            'date-last' => null,
-                        ],
-                    ],
+                    sourceName: $this->getName(),
                 );
             }
         }
@@ -287,5 +299,39 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
         }
 
         return [];
+    }
+
+    /** @throws void */
+    private function mapDeviceType(string | null $type, string | null $subtype): string | null
+    {
+        return match ($type) {
+            'mobile' => match ($subtype) {
+                'smart' => DeviceType::Smartphone->value,
+                'feature' => DeviceType::FeaturePhone->value,
+                default => DeviceType::MobileDevice->value,
+            },
+            'gaming' => $subtype === 'portable' ? DeviceType::MobileConsole->value : DeviceType::Console->value,
+            'pda' => DeviceType::MobileDevice->value,
+            'television' => DeviceType::Tv->value,
+            'ereader' => DeviceType::EbookReader->value,
+            'media' => DeviceType::MediaPlayer->value,
+            'camera' => DeviceType::DigitalCamera->value,
+            default => $type,
+        };
+    }
+
+    /** @throws void */
+    private function mapClientType(string | null $type): string | null
+    {
+        return match (true) {
+            $type === null => null,
+            $type === 'app:email' => ClientType::EmailClient->value,
+            $type === 'app:feedreader' => ClientType::FeedReader->value,
+            $type === 'app:mediaplayer' => ClientType::MultimediaPlayer->value,
+            $type === 'app:download' => ClientType::DownloadManager->value,
+            $type === 'app', str_starts_with($type, 'app:') => ClientType::Application->value,
+            str_starts_with($type, 'browser:') => ClientType::Browser->value,
+            default => $type,
+        };
     }
 }

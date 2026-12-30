@@ -13,7 +13,8 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\OldTestProperties;
+use BrowscapHelper\Source\Entity\TestData;
+use BrowscapHelper\Source\Entity\TestProperties;
 use BrowscapHelper\Source\Exception\SourceException;
 use BrowserDetector\Iterator\FilterIterator;
 use Exception;
@@ -47,6 +48,7 @@ use const STR_PAD_RIGHT;
 
 final class UaParserJsSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -77,7 +79,7 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, OldTestProperties>
+     * @return iterable<non-empty-string, TestProperties>
      *
      * @throws SourceException
      */
@@ -295,73 +297,79 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
         foreach ($agents as $agent) {
             $uid = Uuid::uuid4()->toString();
 
-            yield $uid => new OldTestProperties(
-                headers: array_change_key_case($agent['headers'], CASE_LOWER),
-                device: [
-                    'architecture' => null,
-                    'brand' => is_string(
-                        $agent['device']['brand'] ?? null,
-                    ) ? $agent['device']['brand'] : null,
-                    'deviceName' => is_string(
-                        $agent['device']['name'] ?? null,
-                    ) ? $agent['device']['name'] : null,
-                    'display' => [
-                        'height' => null,
-                        'size' => null,
-                        'touch' => null,
-                        'width' => null,
+            $headers = array_change_key_case($agent['headers'], CASE_LOWER);
+
+            yield $uid => new TestProperties(
+                result: $this->createResult(
+                    headers: $headers,
+                    device: [
+                        'architecture' => null,
+                        'brand' => is_string(
+                            $agent['device']['brand'] ?? null,
+                        ) ? $agent['device']['brand'] : null,
+                        'deviceName' => is_string(
+                            $agent['device']['name'] ?? null,
+                        ) ? $agent['device']['name'] : null,
+                        'display' => [
+                            'height' => null,
+                            'size' => null,
+                            'touch' => null,
+                            'width' => null,
+                        ],
+                        'dualOrientation' => null,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'simCount' => null,
+                        'type' => is_string(
+                            $agent['device']['type'] ?? null,
+                        ) ? $agent['device']['type'] : null,
+                        'bits' => null,
                     ],
-                    'dualOrientation' => null,
-                    'manufacturer' => null,
-                    'marketingName' => null,
-                    'simCount' => null,
-                    'type' => is_string(
-                        $agent['device']['type'] ?? null,
-                    ) ? $agent['device']['type'] : null,
-                    'bits' => null,
-                ],
-                os: [
-                    'bits' => null,
-                    'manufacturer' => null,
-                    'marketingName' => null,
-                    'name' => is_string(
-                        $agent['platform']['name'] ?? null,
-                    ) ? $agent['platform']['name'] : null,
-                    'version' => is_string(
-                        $agent['platform']['version'] ?? null,
-                    ) ? $agent['platform']['version'] : null,
-                ],
-                client: [
-                    'bits' => null,
-                    'manufacturer' => null,
-                    'modus' => null,
-                    'name' => is_string(
-                        $agent['client']['name'] ?? null,
-                    ) ? $agent['client']['name'] : null,
-                    'type' => null,
-                    'version' => is_string(
-                        $agent['client']['version'] ?? null,
-                    ) ? $agent['client']['version'] : null,
-                ],
-                engine: [
-                    'manufacturer' => null,
-                    'name' => is_string(
-                        $agent['engine']['name'] ?? null,
-                    ) ? $agent['engine']['name'] : null,
-                    'version' => is_string(
-                        $agent['engine']['version'] ?? null,
-                    ) ? $agent['engine']['version'] : null,
-                ],
+                    os: [
+                        'bits' => null,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'name' => is_string(
+                            $agent['platform']['name'] ?? null,
+                        ) ? $agent['platform']['name'] : null,
+                        'version' => is_string(
+                            $agent['platform']['version'] ?? null,
+                        ) ? $agent['platform']['version'] : null,
+                    ],
+                    client: [
+                        'bits' => null,
+                        'manufacturer' => null,
+                        'modus' => null,
+                        'name' => is_string(
+                            $agent['client']['name'] ?? null,
+                        ) ? $agent['client']['name'] : null,
+                        'type' => null,
+                        'version' => is_string(
+                            $agent['client']['version'] ?? null,
+                        ) ? $agent['client']['version'] : null,
+                    ],
+                    engine: [
+                        'manufacturer' => null,
+                        'name' => is_string(
+                            $agent['engine']['name'] ?? null,
+                        ) ? $agent['engine']['name'] : null,
+                        'version' => is_string(
+                            $agent['engine']['version'] ?? null,
+                        ) ? $agent['engine']['version'] : null,
+                    ],
+                ),
+                testData: new TestData(
+                    headers: $headers,
+                    sources: [
+                        $this->getName() => [
+                            'date-first' => null,
+                            'date-last' => null,
+                        ],
+                    ],
+                ),
                 file: null,
-                dateFirst: null,
-                dateLast: null,
                 raw: $agent['raw'],
-                sources: [
-                    $this->getName() => [
-                        'date-first' => null,
-                        'date-last' => null,
-                    ],
-                ],
+                sourceName: $this->getName(),
             );
         }
     }

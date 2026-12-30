@@ -13,7 +13,8 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\OldTestProperties;
+use BrowscapHelper\Source\Entity\TestData;
+use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
 use DeviceDetector\Parser\Device\AbstractDeviceParser;
 use Override;
@@ -23,6 +24,8 @@ use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -47,6 +50,7 @@ use const STR_PAD_RIGHT;
 
 final class MatomoSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -93,7 +97,7 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, OldTestProperties>
+     * @return iterable<non-empty-string, TestProperties>
      *
      * @throws Exception\SourceException
      */
@@ -110,7 +114,7 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, OldTestProperties>
+     * @return iterable<non-empty-string, TestProperties>
      *
      * @throws Exception\SourceException
      */
@@ -197,59 +201,104 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
 
                 $uid = Uuid::uuid4()->toString();
 
-                yield $uid => new OldTestProperties(
-                    headers: array_change_key_case($headers, CASE_LOWER),
-                    device: [
-                        'architecture' => null,
-                        'brand' => !empty($row['device']['brand'])
-                            ? AbstractDeviceParser::getFullName($row['device']['brand'])
-                            : null,
-                        'deviceName' => $row['device']['model'] ?? null,
-                        'display' => [
-                            'height' => null,
-                            'size' => null,
-                            'touch' => null,
-                            'width' => null,
+                $headers = array_change_key_case($headers, CASE_LOWER);
+
+                yield $uid => new TestProperties(
+                    result: $this->createResult(
+                        headers: $headers,
+                        device: [
+                            'architecture' => null,
+                            'brand' => !empty($row['device']['brand'])
+                                ? AbstractDeviceParser::getFullName($row['device']['brand'])
+                                : null,
+                            'deviceName' => $row['device']['model'] ?? null,
+                            'display' => [
+                                'height' => null,
+                                'size' => null,
+                                'touch' => null,
+                                'width' => null,
+                            ],
+                            'dualOrientation' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'simCount' => null,
+                            'type' => $this->mapDeviceType($row['device']['type'] ?? null),
+                            'bits' => null,
                         ],
-                        'dualOrientation' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'simCount' => null,
-                        'type' => $row['device']['type'] ?? null,
-                        'bits' => null,
-                    ],
-                    os: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'name' => $row['os']['name'] ?? null,
-                        'version' => $row['os']['version'] ?? null,
-                    ],
-                    client: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'modus' => null,
-                        'name' => !empty($row['bot']) ? ($row['bot']['name'] ?? null) : ($row['client']['name'] ?? null),
-                        'type' => !empty($row['bot']) ? ($row['bot']['category'] ?? null) : ($row['client']['type'] ?? null),
-                        'version' => !empty($row['bot']) ? null : ($row['client']['version'] ?? null),
-                    ],
-                    engine: [
-                        'manufacturer' => null,
-                        'name' => (!empty($row['client']['engine']) ? $row['client']['engine'] : null),
-                        'version' => (!empty($row['client']['engine_version']) ? $row['client']['engine_version'] : null),
-                    ],
+                        os: [
+                            'bits' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'name' => $row['os']['name'] ?? null,
+                            'version' => $row['os']['version'] ?? null,
+                        ],
+                        client: [
+                            'bits' => null,
+                            'manufacturer' => null,
+                            'modus' => null,
+                            'name' => !empty($row['bot']) ? ($row['bot']['name'] ?? null) : ($row['client']['name'] ?? null),
+                            'type' => !empty($row['bot'])
+                                ? $this->mapBotCategory($row['bot']['category'] ?? null)
+                                : $this->mapClientType($row['client']['type'] ?? null),
+                            'version' => !empty($row['bot']) ? null : ($row['client']['version'] ?? null),
+                        ],
+                        engine: [
+                            'manufacturer' => null,
+                            'name' => (!empty($row['client']['engine']) ? $row['client']['engine'] : null),
+                            'version' => (!empty($row['client']['engine_version']) ? $row['client']['engine_version'] : null),
+                        ],
+                    ),
+                    testData: new TestData(
+                        headers: $headers,
+                        sources: [
+                            $this->getName() => [
+                                'date-first' => null,
+                                'date-last' => null,
+                            ],
+                        ],
+                    ),
                     file: $filepath,
-                    dateFirst: null,
-                    dateLast: null,
                     raw: $row,
-                    sources: [
-                        $this->getName() => [
-                            'date-first' => null,
-                            'date-last' => null,
-                        ],
-                    ],
+                    sourceName: $this->getName(),
                 );
             }
         }
+    }
+
+    /** @throws void */
+    private function mapDeviceType(string | null $type): string | null
+    {
+        return match ($type) {
+            'car browser' => DeviceType::Car->value,
+            'camera' => DeviceType::DigitalCamera->value,
+            default => $type,
+        };
+    }
+
+    /** @throws void */
+    private function mapClientType(string | null $type): string | null
+    {
+        return match ($type) {
+            'mobile app' => ClientType::MobileApplication->value,
+            'mediaplayer' => ClientType::MultimediaPlayer->value,
+            'feed reader' => ClientType::FeedReader->value,
+            default => $type,
+        };
+    }
+
+    /** @throws void */
+    private function mapBotCategory(string | null $category): string
+    {
+        $type = match ($category) {
+            'Search bot' => ClientType::SearchBot,
+            'Security search bot' => ClientType::SecuritySearchBot,
+            'Feed Fetcher', 'Feed Parser' => ClientType::BotSyndicationReader,
+            'Service bot', 'Read-it-later Service' => ClientType::ServiceAgent,
+            'Network Monitor' => ClientType::SiteMonitor,
+            default => ClientType::fromName($category),
+        };
+
+        // it is always a bot, even if the category is not known
+        return $type === ClientType::Unknown ? ClientType::Bot->value : $type->value;
     }
 }

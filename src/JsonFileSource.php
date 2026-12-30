@@ -13,7 +13,8 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
-use BrowscapHelper\Source\Entity\OldTestProperties;
+use BrowscapHelper\Source\Entity\TestData;
+use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
 use JsonException;
 use Override;
@@ -42,6 +43,7 @@ use const STR_PAD_RIGHT;
 
 final class JsonFileSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -70,7 +72,7 @@ final class JsonFileSource implements OutputAwareInterface, SourceInterface
     }
 
     /**
-     * @return iterable<non-empty-string, OldTestProperties>
+     * @return iterable<non-empty-string, TestProperties>
      *
      * @throws Exception\SourceException
      */
@@ -137,59 +139,61 @@ final class JsonFileSource implements OutputAwareInterface, SourceInterface
 
                 $headers = array_key_exists('headers', $testCase) ? $testCase['headers'] : $testCase;
 
-                $testProperties = new OldTestProperties(
-                    headers: $headers,
-                    device: [
-                        'architecture' => null,
-                        'brand' => null,
-                        'deviceName' => null,
-                        'display' => [
-                            'height' => null,
-                            'size' => null,
-                            'touch' => null,
-                            'width' => null,
+                yield $uid => new TestProperties(
+                    result: $this->createResult(
+                        headers: $headers,
+                        device: [
+                            'architecture' => null,
+                            'brand' => null,
+                            'deviceName' => null,
+                            'display' => [
+                                'height' => null,
+                                'size' => null,
+                                'touch' => null,
+                                'width' => null,
+                            ],
+                            'dualOrientation' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'simCount' => null,
+                            'type' => null,
+                            'bits' => null,
                         ],
-                        'dualOrientation' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'simCount' => null,
-                        'type' => null,
-                        'bits' => null,
-                    ],
-                    os: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'name' => null,
-                        'version' => null,
-                    ],
-                    client: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'modus' => null,
-                        'name' => null,
-                        'type' => null,
-                        'version' => null,
-                    ],
-                    engine: [
-                        'manufacturer' => null,
-                        'name' => null,
-                        'version' => null,
-                    ],
+                        os: [
+                            'bits' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'name' => null,
+                            'version' => null,
+                        ],
+                        client: [
+                            'bits' => null,
+                            'manufacturer' => null,
+                            'modus' => null,
+                            'name' => null,
+                            'type' => null,
+                            'version' => null,
+                        ],
+                        engine: [
+                            'manufacturer' => null,
+                            'name' => null,
+                            'version' => null,
+                        ],
+                    ),
+                    testData: (new TestData(
+                        headers: $headers,
+                        sources: $testCase['sources'] ?? [],
+                    ))->withSources(
+                        [
+                            $this->getName() => [
+                                'date-first' => $testCase['date-first'] ?? null,
+                                'date-last' => $testCase['date-last'] ?? null,
+                            ],
+                        ],
+                    ),
                     file: $filepath,
-                    dateFirst: $testCase['date-first'] ?? null,
-                    dateLast: $testCase['date-last'] ?? null,
                     raw: $testCase,
-                    sources: $testCase['sources'] ?? [],
-                );
-
-                yield $uid => $testProperties->withSources(
-                    [
-                        $this->getName() => [
-                            'date-first' => $testCase['date-first'] ?? null,
-                            'date-last' => $testCase['date-last'] ?? null,
-                        ],
-                    ],
+                    sourceName: $this->getName(),
                 );
             }
         }
