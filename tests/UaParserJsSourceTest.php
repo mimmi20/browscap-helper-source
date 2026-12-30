@@ -19,9 +19,12 @@ use BrowscapHelper\Source\SourceInterface;
 use BrowscapHelper\Source\UaParserJsSource;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\ExpectationFailedException;
 use Symfony\Component\Console\Output\BufferedOutput;
+use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
+use UaResult\Device\Architecture;
 use UnexpectedValueException;
 
 use function iterator_to_array;
@@ -37,19 +40,19 @@ final class UaParserJsSourceTest extends AbstractSourceTestCase
     public function testMergesFilesWithTheSameAgent(): void
     {
         $this->writeFile(
-            'browser-test.json',
+            'browser/test.json',
             '[{"ua": "test-agent", "expect": {"name": "Chrome", "version": "12.1"}}]',
         );
         $this->writeFile(
-            'device-test.json',
+            'device/test.json',
             '[{"ua": "test-agent", "expect": {"model": "iPad", "vendor": "Apple", "type": "tablet"}}]',
         );
         $this->writeFile(
-            'os-test.json',
+            'os/test.json',
             '[{"ua": "test-agent", "expect": {"name": "iOS", "version": "9.3"}}]',
         );
         $this->writeFile(
-            'engine-test.json',
+            'engine/test.json',
             '[{"ua": "test-agent", "expect": {"name": "WebKit", "version": "600.1"}}]',
         );
 
@@ -78,10 +81,10 @@ final class UaParserJsSourceTest extends AbstractSourceTestCase
     {
         $undefined = '[{"ua": "test-agent", "expect": {"name": "undefined", "version": "undefined", "model": "undefined", "vendor": "undefined", "type": "undefined"}}]';
 
-        $this->writeFile('browser-test.json', $undefined);
-        $this->writeFile('device-test.json', $undefined);
-        $this->writeFile('os-test.json', $undefined);
-        $this->writeFile('engine-test.json', $undefined);
+        $this->writeFile('browser/test.json', $undefined);
+        $this->writeFile('device/test.json', $undefined);
+        $this->writeFile('os/test.json', $undefined);
+        $this->writeFile('engine/test.json', $undefined);
 
         $result = $this->readSingleProperty()->getResult();
 
@@ -100,7 +103,7 @@ final class UaParserJsSourceTest extends AbstractSourceTestCase
      */
     public function testInvalidJsonIsReportedAndSkipped(): void
     {
-        $file   = $this->writeFile('browser-test.json', '{');
+        $file   = $this->writeFile('browser/test.json', '{');
         $output = new BufferedOutput();
         $source = $this->createSource();
         $source->setOutput($output);
@@ -122,14 +125,199 @@ final class UaParserJsSourceTest extends AbstractSourceTestCase
         self::assertSame([], $this->readProperties());
     }
 
-    /** @throws ExpectationFailedException */
-    #[Override]
-    public function testIsReadyIfPathExists(): void
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    public function testReadsAllFilesOfADirectory(): void
     {
-        $this->createPath();
+        $this->writeFile(
+            'os/aix.json',
+            '[{"ua": "agent-1", "expect": {"name": "AIX", "version": "undefined"}}]',
+        );
+        $this->writeFile(
+            'os/ios.json',
+            '[{"ua": "agent-2", "expect": {"name": "iOS", "version": "9.3"}}]',
+        );
 
-        // this source always reports "not ready", which keeps it disabled
-        self::assertFalse($this->createSource()->isReady('test '));
+        $names = [];
+
+        foreach ($this->readProperties() as $property) {
+            $names[$property->getTestData()->getHeaders()['user-agent']] = $property->getResult()->getOs()->getName();
+        }
+
+        self::assertEqualsCanonicalizing(['agent-1' => 'AIX', 'agent-2' => 'iOS'], $names);
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    public function testRawDataIsGroupedByType(): void
+    {
+        $this->writeFile('browser/chrome.json', '[{"ua": "test-agent", "expect": {"name": "Chrome"}}]');
+        $this->writeFile('os/ios.json', '[{"ua": "test-agent", "expect": {"name": "iOS"}}]');
+
+        self::assertSame(
+            ['browser' => ['name' => 'Chrome'], 'os' => ['name' => 'iOS']],
+            $this->readSingleProperty()->getRaw(),
+        );
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    public function testNumericAgentAndMissingExpectation(): void
+    {
+        $this->writeFile('browser/test.json', '[{"ua": "115"}]');
+
+        $property = $this->readSingleProperty();
+
+        self::assertSame(['user-agent' => '115'], $property->getTestData()->getHeaders());
+        self::assertNull($property->getResult()->getBrowser()->getName());
+        self::assertSame([], $property->getRaw());
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideArchitectures')]
+    public function testArchitecture(string $architecture, Architecture $expected): void
+    {
+        $this->writeFile(
+            'cpu/cpu-all.json',
+            '[{"ua": "test-agent", "expect": {"architecture": "' . $architecture . '"}}]',
+        );
+
+        self::assertSame(
+            $expected,
+            $this->readSingleProperty()->getResult()->getDevice()->getArchitecture(),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string, Architecture}>
+     *
+     * @throws void
+     */
+    public static function provideArchitectures(): iterable
+    {
+        yield 'amd64' => ['amd64', Architecture::x64];
+
+        yield 'ia32' => ['ia32', Architecture::x86];
+
+        yield 'arm' => ['arm', Architecture::arm];
+
+        yield 'arm64' => ['arm64', Architecture::arm];
+
+        yield 'not supported' => ['sparc', Architecture::unknown];
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideDeviceTypes')]
+    public function testDeviceType(string $directory, string $type, DeviceType $expected): void
+    {
+        $this->writeFile(
+            $directory . '/test.json',
+            '[{"ua": "test-agent", "expect": {"model": "Model", "vendor": "Vendor", "type": "' . $type . '"}}]',
+        );
+
+        $result = $this->readSingleProperty()->getResult();
+
+        self::assertSame('Model', $result->getDevice()->getDeviceName());
+        self::assertSame('Vendor', $result->getDevice()->getBrand()->getName());
+        self::assertSame($expected, $result->getDevice()->getType());
+        self::assertNull($result->getBrowser()->getName());
+        self::assertSame(ClientType::Unknown, $result->getBrowser()->getType());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, DeviceType}>
+     *
+     * @throws void
+     */
+    public static function provideDeviceTypes(): iterable
+    {
+        yield 'mobile' => ['device', 'mobile', DeviceType::MobileDevice];
+
+        yield 'tablet' => ['device', 'tablet', DeviceType::Tablet];
+
+        yield 'smarttv' => ['device', 'smarttv', DeviceType::Tv];
+
+        yield 'console' => ['device', 'console', DeviceType::Console];
+
+        yield 'wearable' => ['device', 'wearable', DeviceType::Wearable];
+
+        yield 'embedded' => ['device', 'embedded', DeviceType::Unknown];
+
+        yield 'extension' => ['extension', 'tablet', DeviceType::Tablet];
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideClientTypes')]
+    public function testClientType(string $directory, string $type, ClientType $expected): void
+    {
+        $this->writeFile(
+            $directory . '/test.json',
+            '[{"ua": "test-agent", "expect": {"name": "Client", "version": "1.2", "type": "' . $type . '"}}]',
+        );
+
+        $result = $this->readSingleProperty()->getResult();
+
+        self::assertSame('Client', $result->getBrowser()->getName());
+        self::assertSame($expected, $result->getBrowser()->getType());
+        self::assertSame(DeviceType::Unknown, $result->getDevice()->getType());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, ClientType}>
+     *
+     * @throws void
+     */
+    public static function provideClientTypes(): iterable
+    {
+        yield 'browser' => ['browser', 'inapp', ClientType::Application];
+
+        yield 'crawler' => ['extension', 'crawler', ClientType::Crawler];
+
+        yield 'fetcher' => ['extension', 'fetcher', ClientType::Bot];
+
+        yield 'email' => ['extension', 'email', ClientType::EmailClient];
+
+        yield 'library' => ['extension', 'library', ClientType::Library];
+
+        yield 'cli' => ['extension', 'cli', ClientType::Tool];
+
+        yield 'undefined' => ['extension', 'undefined', ClientType::Unknown];
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    public function testExtensionOnlyFillsMissingValues(): void
+    {
+        $this->writeFile(
+            'browser/test.json',
+            '[{"ua": "test-agent", "expect": {"name": "Lighthouse"}}]',
+        );
+        $this->writeFile(
+            'extension/test.json',
+            '[{"ua": "test-agent", "expect": {"name": "Other", "type": "fetcher"}}]',
+        );
+
+        $browser = $this->readSingleProperty()->getResult()->getBrowser();
+
+        self::assertSame('Lighthouse', $browser->getName());
+        self::assertSame(ClientType::Bot, $browser->getType());
     }
 
     /** @throws void */
@@ -150,6 +338,6 @@ final class UaParserJsSourceTest extends AbstractSourceTestCase
     #[Override]
     protected function getPath(): string
     {
-        return 'node_modules/ua-parser-js/test';
+        return 'node_modules/ua-parser-js/test/data/ua';
     }
 }

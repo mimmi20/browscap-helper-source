@@ -133,12 +133,7 @@ parameters:
       identifier: argument.type
       paths:
         - src/UapCoreSource.php
-        #- src/UaParserJsSource.php
         - src/EndorphinSource.php
-    -
-      identifier: offsetAccess.nonOffsetAccessible
-      paths:
-        - src/UaParserJsSource.php
     -
       identifier: argument.named
       paths:

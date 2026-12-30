@@ -33,6 +33,15 @@ git -C vendor/ua-parser/uap-php submodule update --init
 
 Inside of this repository, use `composer fetch-uap-core` for the second step.
 
+### ua-parser-js
+
+The npm package does not contain the test files which are needed for the `UaParserJsSource`. Clone the repository instead,
+and replace the version with the one you need.
+
+```shell
+git clone --depth 1 --branch 2.0.11 https://github.com/faisalman/ua-parser-js.git node_modules/ua-parser-js
+```
+
 ## Usage
 
 ```php
@@ -63,8 +72,6 @@ if ($source->isReady('')) {
     }
 }
 ```
-
-The `UaParserJsSource` is disabled at the moment, its `isReady()` always returns `false`.
 
 ## Upgrade from version 11
 
