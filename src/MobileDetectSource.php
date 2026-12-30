@@ -21,8 +21,10 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
+use function array_find;
 use function assert;
 use function file_exists;
 use function is_int;
@@ -45,6 +47,31 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
     private const string NAME = 'mobiledetect/mobiledetectlib';
 
     private const string PATH = 'vendor/mobiledetect/mobiledetectlib/tests/providers/vendors';
+
+    private const array OS_KEYS = [
+        'Windows Phone OS',
+        'Windows NT',
+        'Android',
+        'iOS',
+        'BlackBerry',
+        'Symbian',
+        'Sailfish',
+    ];
+
+    /** the more specific browsers have to be listed first */
+    private const array BROWSER_KEYS = [
+        'Opera Mini',
+        'Opera',
+        'Coast',
+        'Iron',
+        'MQQBrowser',
+        'MicroMessenger',
+        'Dolfin',
+        'NokiaBrowser',
+        'SailfishBrowser',
+        'IE',
+        'Chrome',
+    ];
 
     /** @throws void */
     public function __construct()
@@ -128,6 +155,15 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
 
                     $headers = ['user-agent' => $agent];
 
+                    $versions    = $testData['version'] ?? [];
+                    $osName      = $this->findKey($versions, self::OS_KEYS);
+                    $browserName = $this->findKey($versions, self::BROWSER_KEYS);
+
+                    // other browsers on other platforms, like the Android browser, have a "Safari" version too
+                    if ($browserName === null && $osName === 'iOS') {
+                        $browserName = $this->findKey($versions, ['Safari']);
+                    }
+
                     yield $uid => new TestProperties(
                         result: $this->createResult(
                             headers: $headers,
@@ -145,23 +181,35 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
                                 'manufacturer' => null,
                                 'marketingName' => null,
                                 'simCount' => null,
-                                'type' => isset($testData['isMobile']) && $testData['isMobile'] ? 'mobile-device' : null,
+                                'type' => match (true) {
+                                    !empty($testData['isTablet']) => DeviceType::Tablet->value,
+                                    !empty($testData['isMobile']) => DeviceType::MobileDevice->value,
+                                    default => null,
+                                },
                                 'bits' => null,
                             ],
                             os: [
                                 'bits' => null,
                                 'manufacturer' => null,
                                 'marketingName' => null,
-                                'name' => null,
-                                'version' => null,
+                                'name' => $osName,
+                                'version' => $osName === null ? null : str_replace(
+                                    '_',
+                                    '.',
+                                    (string) $versions[$osName],
+                                ),
                             ],
                             client: [
                                 'bits' => null,
                                 'manufacturer' => null,
                                 'modus' => null,
-                                'name' => null,
+                                'name' => $browserName,
                                 'type' => null,
-                                'version' => null,
+                                'version' => $browserName === null ? null : str_replace(
+                                    '_',
+                                    '.',
+                                    (string) $versions[$browserName],
+                                ),
                             ],
                             engine: [
                                 'manufacturer' => null,
@@ -185,5 +233,18 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
                 }
             }
         }
+    }
+
+    /**
+     * @param array<string, mixed>   $versions
+     * @param list<non-empty-string> $keys
+     *
+     * @return non-empty-string|null
+     *
+     * @throws void
+     */
+    private function findKey(array $versions, array $keys): string | null
+    {
+        return array_find($keys, static fn (string $key): bool => !empty($versions[$key]));
     }
 }

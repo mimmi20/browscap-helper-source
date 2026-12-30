@@ -25,6 +25,7 @@ use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
+use UaResult\Device\Architecture;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -130,7 +131,7 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
             }
 
             foreach ($data as $row) {
-                /** @var array{result: array{browser?: array{name?: string, version?: array{value?: string}|string, type?: string, subtype?: string}, engine: array{name?: string, version?: array{value?: string}|string}, os: array{name?: string, version?: array{value?: string}|string}, device: array{type?: string, subtype?: string, manufacturer?: string, model?: string}}} $row */
+                /** @var array{result: array{browser?: array{name?: string, version?: array{value?: string}|string, type?: string, subtype?: string}, engine: array{name?: string, version?: array{value?: string}|string}, os: array{name?: string, version?: array{value?: string}|string, architecture?: string}, device: array{type?: string, subtype?: string, manufacturer?: string, model?: string}}} $row */
                 if (!is_array($row)) {
                     continue;
                 }
@@ -188,7 +189,9 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
                     result: $this->createResult(
                         headers: $lowerHeaders,
                         device: [
-                            'architecture' => null,
+                            'architecture' => $this->mapArchitecture(
+                                $row['result']['os']['architecture'] ?? null,
+                            ),
                             'brand' => $row['result']['device']['manufacturer'] ?? null,
                             'deviceName' => $row['result']['device']['model'] ?? null,
                             'display' => [
@@ -332,6 +335,17 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
             $type === 'app', str_starts_with($type, 'app:') => ClientType::Application->value,
             str_starts_with($type, 'browser:') => ClientType::Browser->value,
             default => $type,
+        };
+    }
+
+    /** @throws void */
+    private function mapArchitecture(string | null $architecture): string | null
+    {
+        return match ($architecture) {
+            'x86_64' => Architecture::x64->value,
+            'x86' => Architecture::x86->value,
+            'arm64' => Architecture::arm->value,
+            default => null,
         };
     }
 }

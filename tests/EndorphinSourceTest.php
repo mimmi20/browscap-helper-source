@@ -23,6 +23,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\ExpectationFailedException;
 use UaBrowserType\Type;
 use UaDeviceType\Type as DeviceType;
+use UnexpectedValueException;
+
+use function ksort;
 
 #[CoversClass(className: EndorphinSource::class)]
 final class EndorphinSourceTest extends AbstractSourceTestCase
@@ -43,7 +46,7 @@ final class EndorphinSourceTest extends AbstractSourceTestCase
         self::assertSame(['user-agent' => 'test-agent'], $result->getHeaders());
         self::assertSame('Chrome', $result->getBrowser()->getName());
         self::assertSame(Type::Browser, $result->getBrowser()->getType());
-        self::assertSame(['name' => 'Chrome', 'type' => 'browser'], $property->getRaw());
+        self::assertSame(['browser' => ['name' => 'Chrome', 'type' => 'browser']], $property->getRaw());
         self::assertSame($file, $property->getFile());
     }
 
@@ -66,28 +69,32 @@ final class EndorphinSourceTest extends AbstractSourceTestCase
 
     /**
      * @throws SourceException
+     * @throws UnexpectedValueException
      * @throws ExpectationFailedException
      */
     #[DataProvider('provideOs')]
-    public function testOs(string $checkList, string $expected): void
+    public function testOs(string $checkList, string $expected, string | null $version): void
     {
         $this->writeFile('os/a.yaml', 'checkList: {' . $checkList . "}\nuaList: [test-agent]\n");
 
-        self::assertSame($expected, $this->readSingleProperty()->getResult()->getOs()->getName());
+        $os = $this->readSingleProperty()->getResult()->getOs();
+
+        self::assertSame($expected, $os->getName());
+        self::assertSame($version, $os->getVersion()->getVersion());
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{string, string, string|null}>
      *
      * @throws void
      */
     public static function provideOs(): iterable
     {
-        yield 'windows with version' => ['name: Windows, version: 10', 'Windows10'];
+        yield 'windows with version' => ['name: Windows, version: 10', 'Windows', '10.0.0'];
 
-        yield 'windows without version' => ['name: Windows', 'Windows'];
+        yield 'windows without version' => ['name: Windows', 'Windows', null];
 
-        yield 'other os' => ['name: Linux, version: 5', 'Linux'];
+        yield 'other os' => ['name: iOS, version: 11.4.1', 'iOS', '11.4.1'];
     }
 
     /**
@@ -141,6 +148,110 @@ final class EndorphinSourceTest extends AbstractSourceTestCase
         $this->expectException(SourceException::class);
 
         $this->readProperties();
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideDeviceTypes')]
+    public function testDeviceType(string $type, DeviceType $expected): void
+    {
+        $this->writeFile(
+            'device/a.yaml',
+            'checkList: {name: x, type: ' . $type . "}\nuaList: [test-agent]\n",
+        );
+
+        self::assertSame($expected, $this->readSingleProperty()->getResult()->getDevice()->getType());
+    }
+
+    /**
+     * @return iterable<string, array{string, DeviceType}>
+     *
+     * @throws void
+     */
+    public static function provideDeviceTypes(): iterable
+    {
+        yield 'mobile' => ['mobile', DeviceType::MobileDevice];
+
+        yield 'e-reader' => ['e-reader', DeviceType::EbookReader];
+
+        yield 'player' => ['player', DeviceType::MediaPlayer];
+
+        yield 'tv' => ['tv', DeviceType::Tv];
+
+        yield 'console' => ['console', DeviceType::Console];
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideRobotTypes')]
+    public function testRobotType(string $type, Type $expected): void
+    {
+        $this->writeFile(
+            'robot/a.yaml',
+            'checkList: {type: ' . $type . ", owner: Owner Inc.}\nuaList: [test-agent]\n",
+        );
+
+        $browser = $this->readSingleProperty()->getResult()->getBrowser();
+
+        self::assertNull($browser->getName());
+        self::assertSame('Owner Inc.', $browser->getManufacturer()->getName());
+        self::assertSame($expected, $browser->getType());
+    }
+
+    /**
+     * @return iterable<string, array{string, Type}>
+     *
+     * @throws void
+     */
+    public static function provideRobotTypes(): iterable
+    {
+        yield 'crawler' => ['Bot/Crawler', Type::Bot];
+
+        yield 'search engine' => ['Search Engine', Type::SearchBot];
+
+        yield 'site monitor' => ['Site Monitor', Type::SiteMonitor];
+
+        yield 'rss reader' => ['RSS Reader', Type::BotSyndicationReader];
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    public function testModelIsPreferred(): void
+    {
+        $this->writeFile(
+            'model/a.yaml',
+            "checkList: {series: Mi A, model: Mi A1}\nuaList: [test-agent]\n",
+        );
+        $this->writeFile(
+            'device/a.yaml',
+            "checkList: {name: Xiaomi, type: mobile}\nuaList: [test-agent]\n",
+        );
+
+        $property = $this->readSingleProperty();
+        $device   = $property->getResult()->getDevice();
+
+        $raw = $property->getRaw();
+
+        self::assertIsArray($raw);
+
+        // the order depends on the file system
+        ksort($raw);
+
+        self::assertSame('Mi A1', $device->getDeviceName());
+        self::assertSame(DeviceType::MobileDevice, $device->getType());
+        self::assertSame(
+            [
+                'device' => ['name' => 'Xiaomi', 'type' => 'mobile'],
+                'model' => ['series' => 'Mi A', 'model' => 'Mi A1'],
+            ],
+            $raw,
+        );
     }
 
     /** @throws void */

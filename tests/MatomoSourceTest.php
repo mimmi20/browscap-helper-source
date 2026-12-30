@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\ExpectationFailedException;
 use UaBrowserType\Type;
 use UaDeviceType\Type as DeviceType;
+use UaResult\Device\Architecture;
 use UnexpectedValueException;
 
 #[CoversClass(className: MatomoSource::class)]
@@ -188,6 +189,59 @@ final class MatomoSourceTest extends AbstractSourceTestCase
         yield 'camera' => ['camera', DeviceType::DigitalCamera];
 
         yield 'same name' => ['smart speaker', DeviceType::SmartSpeaker];
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    public function testBotProducer(): void
+    {
+        $this->writeFile(
+            'a.yml',
+            '- {user_agent: test-agent, bot: {name: Googlebot, producer: {name: Google Inc., url: x}}}',
+        );
+
+        self::assertSame(
+            'Google Inc.',
+            $this->readSingleProperty()->getResult()->getBrowser()->getManufacturer()->getName(),
+        );
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideArchitectures')]
+    public function testArchitecture(string $platform, Architecture $expected): void
+    {
+        $this->writeFile(
+            'a.yml',
+            '- {user_agent: test-agent, os: {name: Linux, platform: "' . $platform . '"}}',
+        );
+
+        self::assertSame(
+            $expected,
+            $this->readSingleProperty()->getResult()->getDevice()->getArchitecture(),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string, Architecture}>
+     *
+     * @throws void
+     */
+    public static function provideArchitectures(): iterable
+    {
+        yield 'ARM' => ['ARM', Architecture::arm];
+
+        yield 'x64' => ['x64', Architecture::x64];
+
+        yield 'x86' => ['x86', Architecture::x86];
+
+        yield 'not supported' => ['MIPS', Architecture::unknown];
+
+        yield 'empty' => ['', Architecture::unknown];
     }
 
     /** @throws void */

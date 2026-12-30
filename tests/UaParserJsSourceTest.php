@@ -28,6 +28,7 @@ use UaResult\Device\Architecture;
 use UnexpectedValueException;
 
 use function iterator_to_array;
+use function ksort;
 
 #[CoversClass(className: UaParserJsSource::class)]
 final class UaParserJsSourceTest extends AbstractSourceTestCase
@@ -158,10 +159,14 @@ final class UaParserJsSourceTest extends AbstractSourceTestCase
         $this->writeFile('browser/chrome.json', '[{"ua": "test-agent", "expect": {"name": "Chrome"}}]');
         $this->writeFile('os/ios.json', '[{"ua": "test-agent", "expect": {"name": "iOS"}}]');
 
-        self::assertSame(
-            ['browser' => ['name' => 'Chrome'], 'os' => ['name' => 'iOS']],
-            $this->readSingleProperty()->getRaw(),
-        );
+        $raw = $this->readSingleProperty()->getRaw();
+
+        self::assertIsArray($raw);
+
+        // the order depends on the file system
+        ksort($raw);
+
+        self::assertSame(['browser' => ['name' => 'Chrome'], 'os' => ['name' => 'iOS']], $raw);
     }
 
     /**
@@ -318,6 +323,23 @@ final class UaParserJsSourceTest extends AbstractSourceTestCase
 
         self::assertSame('Lighthouse', $browser->getName());
         self::assertSame(ClientType::Bot, $browser->getType());
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    public function testMediaPlayer(): void
+    {
+        $this->writeFile(
+            'extension/mediaplayer.json',
+            '[{"ua": "test-agent", "expect": {"name": "VLC", "version": "1.2"}}]',
+        );
+
+        $property = $this->readSingleProperty();
+
+        self::assertSame(ClientType::MultimediaPlayer, $property->getResult()->getBrowser()->getType());
+        self::assertSame(['extension' => ['name' => 'VLC', 'version' => '1.2']], $property->getRaw());
     }
 
     /** @throws void */

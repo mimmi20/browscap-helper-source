@@ -100,7 +100,8 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
             options: OutputInterface::VERBOSITY_VERBOSE,
         );
 
-        $agents = [];
+        $agents       = [];
+        $mediaPlayers = [];
 
         try {
             $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(self::PATH));
@@ -177,6 +178,11 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
                 }
 
                 $agents[$agent][$type] = $data['expect'];
+
+                // the type of the media players is not part of the expected data
+                if ($type === 'extension' && basename($filepath) === 'mediaplayer.json') {
+                    $mediaPlayers[$agent] = true;
+                }
             }
         }
 
@@ -227,7 +233,12 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
                         'manufacturer' => null,
                         'modus' => null,
                         'name' => $this->getExpected($browser, 'name'),
-                        'type' => $this->mapClientType($this->getExpected($browser, 'type')),
+                        'type' => $this->mapClientType(
+                            $this->getExpected(
+                                $browser,
+                                'type',
+                            ) ?? (isset($mediaPlayers[$agent]) ? 'mediaplayer' : null),
+                        ),
                         'version' => $this->getExpected($browser, 'version'),
                     ],
                     engine: [
@@ -298,6 +309,7 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
             'email' => ClientType::EmailClient->value,
             'library' => ClientType::Library->value,
             'cli' => ClientType::Tool->value,
+            'mediaplayer' => ClientType::MultimediaPlayer->value,
             default => null,
         };
     }

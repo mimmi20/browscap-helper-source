@@ -24,19 +24,20 @@ use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
 use function array_key_exists;
-use function array_merge;
 use function assert;
+use function basename;
+use function dirname;
 use function file_exists;
 use function is_array;
-use function is_int;
 use function is_string;
 use function mb_str_pad;
 use function mb_strlen;
 use function sprintf;
-use function str_contains;
 use function str_replace;
 
 use const STR_PAD_RIGHT;
@@ -93,63 +94,7 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
         );
 
         $agents = [];
-        $base   = [
-            'client' => [
-                'bits' => null,
-                'isbot' => null,
-                'manufacturer' => null,
-                'modus' => null,
-                'name' => null,
-                'type' => null,
-                'version' => null,
-            ],
-            'device' => [
-                'brand' => null,
-                'deviceName' => null,
-                'display' => [
-                    'height' => null,
-                    'size' => null,
-                    'touch' => null,
-                    'type' => null,
-                    'width' => null,
-                ],
-                'dualOrientation' => null,
-                'ismobile' => null,
-                'manufacturer' => null,
-                'marketingName' => null,
-                'simCount' => null,
-                'type' => null,
-            ],
-            'engine' => [
-                'manufacturer' => null,
-                'name' => null,
-                'version' => null,
-            ],
-            'platform' => [
-                'bits' => null,
-                'manufacturer' => null,
-                'marketingName' => null,
-                'name' => null,
-                'version' => null,
-            ],
-            'file' => [],
-            'headers' => ['user-agent' => null],
-            'date-first' => null,
-            'date-last' => null,
-            'raw' => [],
-        ];
-
-        $message = $parentMessage . sprintf('- reading path %s', self::PATH);
-
-        if (mb_strlen($message) > $messageLength) {
-            $messageLength = mb_strlen($message);
-        }
-
-        $this->write(
-            "\r" . '<info>' . mb_str_pad($message, $messageLength, ' ', STR_PAD_RIGHT) . '</info>',
-            newline: false,
-            options: OutputInterface::VERBOSITY_VERBOSE,
-        );
+        $paths  = [];
 
         try {
             $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(self::PATH));
@@ -190,82 +135,38 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
                 continue;
             }
 
-            if (isset($provider['checkList']['name']) && str_contains($filepath, '/browser/')) {
-                $expected = [
-                    'client' => [
-                        'name' => $provider['checkList']['name'],
-                    ],
-                    'raw' => $provider['checkList'],
-                ];
+            $type      = basename(dirname($filepath));
+            $checkList = $provider['checkList'];
 
-                if (isset($provider['checkList']['type'])) {
-                    $expected['client']['type'] = $provider['checkList']['type'];
-                }
-            } elseif (isset($provider['checkList']['name']) && str_contains($filepath, '/device/')) {
-                $expected = [
-                    'device' => [
-                        'name' => $provider['checkList']['model'] ?? $provider['checkList']['name'],
-                    ],
-                    'raw' => $provider['checkList'],
-                ];
+            $isUsable = match ($type) {
+                'browser', 'device', 'os' => isset($checkList['name']),
+                'robot' => isset($checkList['name']) || isset($checkList['owner']),
+                'model' => isset($checkList['model']),
+                default => false,
+            };
 
-                if (isset($provider['checkList']['type'])) {
-                    $expected['device']['type'] = $provider['checkList']['type'];
-                }
-            } elseif (isset($provider['checkList']['name']) && str_contains($filepath, '/os/')) {
-                $name = $provider['checkList']['name'] === 'Windows'
-                && isset($provider['checkList']['version'])
-                && (
-                    is_string($provider['checkList']['version'])
-                    || is_int($provider['checkList']['version'])
-                )
-                    ? $provider['checkList']['name'] . $provider['checkList']['version']
-                    : $provider['checkList']['name'];
-
-                $expected = [
-                    'os' => ['name' => $name],
-                    'raw' => $provider['checkList'],
-                ];
-            } elseif (isset($provider['checkList']['name']) && str_contains($filepath, '/robot/')) {
-                $expected = [
-                    'client' => [
-                        'name' => $provider['checkList']['name'],
-                        'type' => 'bot',
-                    ],
-                    'raw' => $provider['checkList'],
-                ];
-            } else {
-                $expected = [];
-            }
-
-            if (empty($expected)) {
+            if (!$isUsable) {
                 continue;
             }
 
             foreach ($provider['uaList'] as $ua) {
                 $agent = (string) $ua;
 
-                $agents[$agent] = isset($agents[$agent]) ? array_merge(
-                    $agents[$agent],
-                    [
-                        'headers' => ['user-agent' => $agent],
-                    ],
-                    $expected,
-                ) : array_merge(
-                    $base,
-                    [
-                        'file' => $filepath,
-                        'headers' => ['user-agent' => $agent],
-                    ],
-                    $expected,
-                );
+                $agents[$agent][$type] = $checkList;
+                $paths[$agent]       ??= $filepath;
             }
         }
 
-        foreach ($agents as $agent) {
+        foreach ($agents as $agent => $raw) {
             $uid = Uuid::uuid4()->toString();
 
-            $headers = ['user-agent' => $agent['headers']['user-agent']];
+            // numeric keys are converted to integers by PHP
+            $headers = ['user-agent' => (string) $agent];
+
+            $device = $raw['device'] ?? [];
+            $os     = $raw['os'] ?? [];
+            $robot  = $raw['robot'] ?? null;
+            $client = $robot ?? $raw['browser'] ?? [];
 
             yield $uid => new TestProperties(
                 result: $this->createResult(
@@ -273,9 +174,7 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
                     device: [
                         'architecture' => null,
                         'brand' => null,
-                        'deviceName' => is_string(
-                            $agent['device']['name'] ?? null,
-                        ) ? $agent['device']['name'] : null,
+                        'deviceName' => $raw['model']['model'] ?? $device['model'] ?? $device['name'] ?? null,
                         'display' => [
                             'height' => null,
                             'size' => null,
@@ -286,32 +185,30 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
                         'manufacturer' => null,
                         'marketingName' => null,
                         'simCount' => null,
-                        'type' => is_string(
-                            $agent['device']['type'] ?? null,
-                        ) ? $agent['device']['type'] : null,
+                        'type' => $this->mapDeviceType($device['type'] ?? null),
                         'bits' => null,
                     ],
                     os: [
                         'bits' => null,
                         'manufacturer' => null,
                         'marketingName' => null,
-                        'name' => is_string($agent['os']['name'] ?? null) ? $agent['os']['name'] : null,
-                        'version' => null,
+                        'name' => $os['name'] ?? null,
+                        'version' => $os['version'] ?? null,
                     ],
                     client: [
                         'bits' => null,
-                        'manufacturer' => null,
+                        'manufacturer' => $robot['owner'] ?? null,
                         'modus' => null,
-                        'name' => is_string($agent['client']['name']) ? $agent['client']['name'] : null,
-                        'type' => is_string(
-                            $agent['client']['type'] ?? null,
-                        ) ? $agent['client']['type'] : null,
+                        'name' => $client['name'] ?? null,
+                        'type' => $robot === null ? $client['type'] ?? null : $this->mapRobotType(
+                            $robot['type'] ?? null,
+                        ),
                         'version' => null,
                     ],
                     engine: [
-                        'manufacturer' => $agent['engine']['manufacturer'],
-                        'name' => is_string($agent['engine']['name']) ? $agent['engine']['name'] : null,
-                        'version' => $agent['engine']['version'],
+                        'manufacturer' => null,
+                        'name' => null,
+                        'version' => null,
                     ],
                 ),
                 testData: new TestData(
@@ -323,10 +220,32 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
                         ],
                     ],
                 ),
-                file: $agent['file'],
-                raw: $agent['raw'],
+                file: $paths[$agent] ?? null,
+                raw: $raw,
                 sourceName: $this->getName(),
             );
         }
+    }
+
+    /** @throws void */
+    private function mapDeviceType(string | null $type): string | null
+    {
+        return match ($type) {
+            'mobile' => DeviceType::MobileDevice->value,
+            'e-reader' => DeviceType::EbookReader->value,
+            'player' => DeviceType::MediaPlayer->value,
+            default => $type,
+        };
+    }
+
+    /** @throws void */
+    private function mapRobotType(string | null $type): string
+    {
+        return match ($type) {
+            'Search Engine' => ClientType::SearchBot->value,
+            'Site Monitor' => ClientType::SiteMonitor->value,
+            'RSS Reader' => ClientType::BotSyndicationReader->value,
+            default => ClientType::Bot->value,
+        };
     }
 }

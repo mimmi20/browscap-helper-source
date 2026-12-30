@@ -142,13 +142,19 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
 
                 $headers = ['user-agent' => $agent];
 
+                // for mobile phones the version is the model of the device, but transcoders are no devices
+                $isMobilePhone = ($row['category'] ?? null) === 'mobilephone';
+                $deviceName    = $isMobilePhone && ($row['name'] ?? null) !== 'Mobile Transcoder'
+                    ? $row['version'] ?? null
+                    : null;
+
                 yield $uid => new TestProperties(
                     result: $this->createResult(
                         headers: $headers,
                         device: [
                             'architecture' => null,
                             'brand' => null,
-                            'deviceName' => null,
+                            'deviceName' => $deviceName === 'UNKNOWN' ? null : $deviceName,
                             'display' => [
                                 'height' => null,
                                 'size' => null,
@@ -179,7 +185,7 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
                             'modus' => null,
                             'name' => $row['name'] ?? null,
                             'type' => $row['category'] ?? null,
-                            'version' => $row['version'] ?? null,
+                            'version' => $isMobilePhone ? null : $row['version'] ?? null,
                         ],
                         engine: [
                             'manufacturer' => null,

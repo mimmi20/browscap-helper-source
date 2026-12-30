@@ -85,4 +85,5 @@ The public methods of `BrowscapHelper\Source\Entity\TestProperties` have changed
 | `withDateFirst()`, `withDateLast()` | removed, the dates are calculated from the sources |
 | `withSources($sources)` | `withTestData($properties->getTestData()->withSources($sources))` |
 
-`getFile()` and `getRaw()` are unchanged, `getSourceName()` is new.
+`getFile()` and `getRaw()` are still available, `getSourceName()` is new. For the `EndorphinSource` and the
+`UaParserJsSource`, the raw data is grouped by the type of the test file now, for example `browser`, `device` or `os`.

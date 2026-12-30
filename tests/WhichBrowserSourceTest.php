@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\ExpectationFailedException;
 use UaBrowserType\Type;
 use UaDeviceType\Type as DeviceType;
+use UaResult\Device\Architecture;
 use UnexpectedValueException;
 
 #[CoversClass(className: WhichBrowserSource::class)]
@@ -253,6 +254,40 @@ final class WhichBrowserSourceTest extends AbstractSourceTestCase
         self::assertSame(Type::Unknown, $result->getBrowser()->getType());
         self::assertSame('TV', $result->getDevice()->getDeviceName());
         self::assertSame(DeviceType::Tv, $result->getDevice()->getType());
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideArchitectures')]
+    public function testArchitecture(string $architecture, Architecture $expected): void
+    {
+        $this->writeFile(
+            'a.yaml',
+            '- {headers: "User-Agent: test-agent", result: {os: {name: Windows, architecture: ' . $architecture . '}}}',
+        );
+
+        self::assertSame(
+            $expected,
+            $this->readSingleProperty()->getResult()->getDevice()->getArchitecture(),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string, Architecture}>
+     *
+     * @throws void
+     */
+    public static function provideArchitectures(): iterable
+    {
+        yield 'x86_64' => ['x86_64', Architecture::x64];
+
+        yield 'x86' => ['x86', Architecture::x86];
+
+        yield 'arm64' => ['arm64', Architecture::arm];
+
+        yield 'not supported' => ['mips', Architecture::unknown];
     }
 
     /** @throws void */

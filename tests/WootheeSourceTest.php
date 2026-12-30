@@ -19,6 +19,7 @@ use BrowscapHelper\Source\SourceInterface;
 use BrowscapHelper\Source\WootheeSource;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\ExpectationFailedException;
 use UaBrowserType\Type;
 use UaDeviceType\Type as DeviceType;
@@ -101,6 +102,41 @@ final class WootheeSourceTest extends AbstractSourceTestCase
 
         self::assertSame('360', $result->getBrowser()->getName());
         self::assertSame(DeviceType::Desktop, $result->getDevice()->getType());
+    }
+
+    /**
+     * @throws SourceException
+     * @throws UnexpectedValueException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideMobilePhones')]
+    public function testMobilePhone(string $row, string | null $deviceName): void
+    {
+        $this->writeFile('a.yaml', '- {target: test-agent, category: mobilephone, ' . $row . '}');
+
+        $result = $this->readSingleProperty()->getResult();
+
+        self::assertSame($deviceName, $result->getDevice()->getDeviceName());
+        self::assertSame(DeviceType::MobilePhone, $result->getDevice()->getType());
+        self::assertNull($result->getBrowser()->getVersion()->getVersion());
+    }
+
+    /**
+     * @return iterable<string, array{string, string|null}>
+     *
+     * @throws void
+     */
+    public static function provideMobilePhones(): iterable
+    {
+        yield 'model' => ['name: docomo, version: SH01A', 'SH01A'];
+
+        yield 'model with leading number' => ['name: SoftBank Mobile, version: 841SH', '841SH'];
+
+        yield 'unknown model' => ['name: jig browser, version: UNKNOWN', null];
+
+        yield 'no model' => ['name: emobile', null];
+
+        yield 'transcoder' => ['name: Mobile Transcoder, version: Google', null];
     }
 
     /** @throws void */

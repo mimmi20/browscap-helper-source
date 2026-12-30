@@ -26,6 +26,7 @@ use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
+use UaResult\Device\Architecture;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -207,7 +208,7 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
                     result: $this->createResult(
                         headers: $headers,
                         device: [
-                            'architecture' => null,
+                            'architecture' => $this->mapArchitecture($row['os']['platform'] ?? null),
                             'brand' => !empty($row['device']['brand'])
                                 ? AbstractDeviceParser::getFullName($row['device']['brand'])
                                 : null,
@@ -234,7 +235,7 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
                         ],
                         client: [
                             'bits' => null,
-                            'manufacturer' => null,
+                            'manufacturer' => $row['bot']['producer']['name'] ?? null,
                             'modus' => null,
                             'name' => !empty($row['bot']) ? ($row['bot']['name'] ?? null) : ($row['client']['name'] ?? null),
                             'type' => !empty($row['bot'])
@@ -300,5 +301,16 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
 
         // it is always a bot, even if the category is not known
         return $type === ClientType::Unknown ? ClientType::Bot->value : $type->value;
+    }
+
+    /** @throws void */
+    private function mapArchitecture(string | null $architecture): string | null
+    {
+        return match ($architecture) {
+            'ARM' => Architecture::arm->value,
+            'x64' => Architecture::x64->value,
+            'x86' => Architecture::x86->value,
+            default => null,
+        };
     }
 }
