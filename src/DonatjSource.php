@@ -22,6 +22,7 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaBrowserType\Type as ClientType;
 use UnexpectedValueException;
 
 use function assert;
@@ -186,7 +187,7 @@ final class DonatjSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'modus' => null,
                             'name' => is_string($testData['browser']) ? $testData['browser'] : null,
-                            'type' => null,
+                            'type' => $this->mapClientType($testData['class'] ?? null),
                             'version' => is_string($testData['version'])
                                 ? $testData['version']
                                 : null,
@@ -207,10 +208,27 @@ final class DonatjSource implements OutputAwareInterface, SourceInterface
                         ],
                     ),
                     file: $filepath,
-                    raw: $test,
+                    raw: $testData,
                     sourceName: $this->getName(),
                 );
             }
         }
+    }
+
+    /** @throws void */
+    private function mapClientType(mixed $classes): string | null
+    {
+        // the package handles entries without a class as browsers
+        if ($classes === null) {
+            return ClientType::Browser->value;
+        }
+
+        return match (true) {
+            !is_array($classes) => null,
+            // some bots are listed as browsers too
+            in_array('Bots', $classes, strict: true) => ClientType::Bot->value,
+            in_array('Browsers', $classes, strict: true) => ClientType::Browser->value,
+            default => null,
+        };
     }
 }

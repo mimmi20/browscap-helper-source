@@ -19,7 +19,9 @@ use BrowscapHelper\Source\OutputAwareInterface;
 use BrowscapHelper\Source\SourceInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\ExpectationFailedException;
+use UaBrowserType\Type;
 use UnexpectedValueException;
 
 #[CoversClass(className: DonatjSource::class)]
@@ -85,6 +87,56 @@ final class DonatjSourceTest extends AbstractSourceTestCase
         $this->expectException(SourceException::class);
 
         $this->readProperties();
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideClasses')]
+    public function testClientType(string $class, Type $expected): void
+    {
+        $this->writeFile(
+            'a.json',
+            '{"test-agent": {"platform": null, "browser": "x", "version": null' . $class . '}}',
+        );
+
+        self::assertSame($expected, $this->readSingleProperty()->getResult()->getBrowser()->getType());
+    }
+
+    /**
+     * @return iterable<string, array{string, Type}>
+     *
+     * @throws void
+     */
+    public static function provideClasses(): iterable
+    {
+        yield 'no class' => ['', Type::Browser];
+
+        yield 'bot' => [', "class": ["Bots"]', Type::Bot];
+
+        yield 'bot in both lists' => [', "class": ["Bots", "Browsers"]', Type::Bot];
+
+        yield 'browser' => [', "class": ["Browsers"]', Type::Browser];
+
+        yield 'in no list' => [', "class": []', Type::Unknown];
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    public function testRawData(): void
+    {
+        $this->writeFile(
+            'a.json',
+            '{"test-agent": {"platform": "Linux", "browser": "curl", "version": "7.1", "class": ["Bots"]}}',
+        );
+
+        self::assertSame(
+            ['platform' => 'Linux', 'browser' => 'curl', 'version' => '7.1', 'class' => ['Bots']],
+            $this->readSingleProperty()->getRaw(),
+        );
     }
 
     /** @throws void */
