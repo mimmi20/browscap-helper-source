@@ -96,6 +96,44 @@ final class CbschuldSourceTest extends AbstractSourceTestCase
         yield 'no platform' => ['Browser', '', DeviceType::Unknown, null, null, null];
     }
 
+    /**
+     * @throws SourceException
+     * @throws UnexpectedValueException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideOsVersions')]
+    public function testOsVersion(string $columns, string | null $expected): void
+    {
+        $this->writeFile('list.txt', "test-agent\tBrowser\tClient\t1.0\tMacintosh\tOS X" . $columns);
+
+        self::assertSame(
+            $expected,
+            $this->readSingleProperty()->getResult()->getOs()->getVersion()->getVersion(),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string, string|null}>
+     *
+     * @throws void
+     */
+    public static function provideOsVersions(): iterable
+    {
+        yield 'with underscores' => ["\tSnow Leopard\t10_6_8\n", '10.6.8'];
+
+        yield 'with dots' => ["\tLeopard\t10.5\n", '10.5.0'];
+
+        yield 'without name' => ["\t\t10_10_1\r\n", '10.10.1'];
+
+        yield 'major only' => ["\t\t9\n", '9.0.0'];
+
+        yield 'unknown' => ["\tunknown\tunknown\n", null];
+
+        yield 'empty' => ["\t\t\n", null];
+
+        yield 'missing columns' => ["\n", null];
+    }
+
     /** @throws void */
     #[Override]
     protected function createSource(): OutputAwareInterface & SourceInterface

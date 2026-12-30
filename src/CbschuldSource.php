@@ -130,9 +130,10 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
 
                 $headers = ['user-agent' => $testData[0]];
 
-                $platformType = $this->getValue($testData[4] ?? null);
-                $platformName = $this->getValue($testData[5] ?? null);
-                $isIphone     = $platformType === 'iPhone';
+                $platformType    = $this->getValue($testData[4] ?? null);
+                $platformName    = $this->getValue($testData[5] ?? null);
+                $platformVersion = $this->getValue($testData[7] ?? null);
+                $isIphone        = $platformType === 'iPhone';
 
                 // some lists contain the class of the device instead of the name of the platform
                 $deviceType = $this->mapDeviceType($platformName);
@@ -173,7 +174,11 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => $platformName,
-                            'version' => null,
+                            'version' => $platformVersion === null ? null : str_replace(
+                                '_',
+                                '.',
+                                $platformVersion,
+                            ),
                         ],
                         client: [
                             'bits' => null,
