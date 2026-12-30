@@ -23,6 +23,7 @@ use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
 use function array_key_exists;
@@ -165,11 +166,10 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'marketingName' => null,
                             'simCount' => null,
-                            'type' => match ($row['category'] ?? null) {
-                                'crawler' => null,
-                                'pc' => 'desktop',
-                                default => $row['category'] ?? null,
-                            },
+                            'type' => $this->mapDeviceType(
+                                $row['category'] ?? null,
+                                $row['os'] ?? null,
+                            ),
                             'bits' => null,
                         ],
                         os: [
@@ -208,5 +208,22 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
                 );
             }
         }
+    }
+
+    /** @throws void */
+    private function mapDeviceType(string | null $category, string | null $os): string | null
+    {
+        return match ($category) {
+            'crawler' => null,
+            'pc' => DeviceType::Desktop->value,
+            // the kind of the appliance is only visible in the name of the platform
+            'appliance' => match ($os) {
+                'DigitalTV' => DeviceType::Tv->value,
+                'Nintendo 3DS', 'Nintendo DSi', 'PlayStation Portable', 'PlayStation Vita' => DeviceType::MobileConsole->value,
+                'Nintendo Wii', 'Nintendo Wii U', 'PlayStation 3', 'PlayStation 4', 'Xbox 360', 'Xbox One' => DeviceType::Console->value,
+                default => null,
+            },
+            default => $category,
+        };
     }
 }

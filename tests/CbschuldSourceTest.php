@@ -21,6 +21,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\ExpectationFailedException;
+use UaBrowserType\Type;
 use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
@@ -40,6 +41,7 @@ final class CbschuldSourceTest extends AbstractSourceTestCase
 
         self::assertSame(['user-agent' => 'test-agent'], $result->getHeaders());
         self::assertSame('Chrome', $result->getBrowser()->getName());
+        self::assertSame(Type::Browser, $result->getBrowser()->getType());
         self::assertSame('12.3.0', $result->getBrowser()->getVersion()->getVersion());
         self::assertSame('Windows', $result->getOs()->getName());
         self::assertSame($file, $property->getFile());

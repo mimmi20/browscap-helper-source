@@ -22,6 +22,7 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
@@ -185,7 +186,7 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'modus' => null,
                             'name' => $testData[2],
-                            'type' => null,
+                            'type' => ClientType::Browser->value,
                             'version' => $testData[3],
                         ],
                         engine: [

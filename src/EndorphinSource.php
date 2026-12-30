@@ -227,9 +227,11 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
                         'manufacturer' => $robot['owner'] ?? null,
                         'modus' => null,
                         'name' => $client['name'] ?? null,
-                        'type' => $robot === null ? $client['type'] ?? null : $this->mapRobotType(
-                            $robot['type'] ?? null,
-                        ),
+                        'type' => match (true) {
+                            $robot !== null => $this->mapRobotType($robot['type'] ?? null),
+                            isset($raw['browser']) => ClientType::Browser->value,
+                            default => null,
+                        },
                         'version' => null,
                     ],
                     engine: [

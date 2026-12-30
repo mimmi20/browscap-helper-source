@@ -286,6 +286,32 @@ final class EndorphinSourceTest extends AbstractSourceTestCase
         yield 'product with manufacturer' => ['Samsung Galaxy', null, 'Samsung Galaxy'];
     }
 
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideBrowserTypes')]
+    public function testBrowserType(string $file, string $checkList, Type $expected): void
+    {
+        $this->writeFile($file, 'checkList: {' . $checkList . "}\nuaList: [test-agent]\n");
+
+        self::assertSame($expected, $this->readSingleProperty()->getResult()->getBrowser()->getType());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, Type}>
+     *
+     * @throws void
+     */
+    public static function provideBrowserTypes(): iterable
+    {
+        yield 'mobile browser' => ['browser/a.yaml', 'name: Firefox, type: mobile', Type::Browser];
+
+        yield 'browser without type' => ['browser/a.yaml', 'name: Opera', Type::Browser];
+
+        yield 'no browser' => ['os/a.yaml', 'name: Linux', Type::Unknown];
+    }
+
     /** @throws void */
     #[Override]
     protected function createSource(): OutputAwareInterface & SourceInterface

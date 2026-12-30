@@ -153,6 +153,47 @@ final class WootheeSourceTest extends AbstractSourceTestCase
         self::assertSame('Linux', $result->getOs()->getName());
     }
 
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideAppliances')]
+    public function testAppliance(string $os, DeviceType $expected): void
+    {
+        $this->writeFile(
+            'a.yaml',
+            '[{target: test-agent, category: appliance, name: Opera, os: ' . $os . '}]',
+        );
+
+        self::assertSame($expected, $this->readSingleProperty()->getResult()->getDevice()->getType());
+    }
+
+    /**
+     * @return iterable<string, array{string, DeviceType}>
+     *
+     * @throws void
+     */
+    public static function provideAppliances(): iterable
+    {
+        yield 'tv' => ['DigitalTV', DeviceType::Tv];
+
+        yield 'playstation' => ['PlayStation 4', DeviceType::Console];
+
+        yield 'xbox' => ['Xbox 360', DeviceType::Console];
+
+        yield 'wii' => ['Nintendo Wii U', DeviceType::Console];
+
+        yield 'portable playstation' => ['PlayStation Portable', DeviceType::MobileConsole];
+
+        yield 'vita' => ['PlayStation Vita', DeviceType::MobileConsole];
+
+        yield 'nintendo 3ds' => ['Nintendo 3DS', DeviceType::MobileConsole];
+
+        yield 'nintendo dsi' => ['Nintendo DSi', DeviceType::MobileConsole];
+
+        yield 'not known' => ['UNKNOWN', DeviceType::Unknown];
+    }
+
     /** @throws void */
     #[Override]
     protected function createSource(): OutputAwareInterface & SourceInterface
