@@ -109,10 +109,11 @@ trait CreateResultTrait
             return new NullVersion();
         }
 
+        // versions which do not start with a number, like "XP" or "NT 6.1", are left empty on purpose,
+        // the raw data still contains them
         try {
             return (new VersionBuilder())->set((string) $version);
         } catch (NotNumericException) {
-            // versions without a number, like "XP" or "Vista", are left empty on purpose, the raw data still contains them
             return new NullVersion();
         }
     }
