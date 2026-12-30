@@ -33,6 +33,7 @@ use function assert;
 use function basename;
 use function dirname;
 use function file_exists;
+use function in_array;
 use function is_array;
 use function is_string;
 use function mb_str_pad;
@@ -52,6 +53,24 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
     private const string NAME = 'endorphin-studio/browser-detector';
 
     private const string PATH = 'vendor/endorphin-studio/browser-detector-tests-data/data';
+
+    /** the devices are named after the product or after the manufacturer, these names are manufacturers */
+    private const array MANUFACTURERS = [
+        'AOPEN',
+        'Asus',
+        'Huawei',
+        'MegaFon',
+        'Oppo',
+        'Rikomagic',
+        'Roku',
+        'Samsung',
+        'Sony',
+        'Sony Ericsson',
+        'Toshiba',
+        'Vivo',
+        'Xiaomi',
+        'ZTE',
+    ];
 
     /** @throws void */
     public function __construct()
@@ -168,13 +187,21 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
             $robot  = $raw['robot'] ?? null;
             $client = $robot ?? $raw['browser'] ?? [];
 
+            $deviceName = $device['name'] ?? null;
+            $brand      = null;
+
+            if (in_array($deviceName, self::MANUFACTURERS, strict: true)) {
+                $brand      = $deviceName;
+                $deviceName = null;
+            }
+
             yield $uid => new TestProperties(
                 result: $this->createResult(
                     headers: $headers,
                     device: [
                         'architecture' => null,
-                        'brand' => null,
-                        'deviceName' => $raw['model']['model'] ?? $device['model'] ?? $device['name'] ?? null,
+                        'brand' => $brand,
+                        'deviceName' => $raw['model']['model'] ?? $device['model'] ?? $deviceName,
                         'display' => [
                             'height' => null,
                             'size' => null,

@@ -244,6 +244,7 @@ final class EndorphinSourceTest extends AbstractSourceTestCase
         ksort($raw);
 
         self::assertSame('Mi A1', $device->getDeviceName());
+        self::assertSame('Xiaomi', $device->getBrand()->getName());
         self::assertSame(DeviceType::MobileDevice, $device->getType());
         self::assertSame(
             [
@@ -252,6 +253,37 @@ final class EndorphinSourceTest extends AbstractSourceTestCase
             ],
             $raw,
         );
+    }
+
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideDeviceNames')]
+    public function testBrand(string $name, string | null $brand, string | null $deviceName): void
+    {
+        $this->writeFile('device/a.yaml', 'checkList: {name: ' . $name . "}\nuaList: [test-agent]\n");
+
+        $device = $this->readSingleProperty()->getResult()->getDevice();
+
+        self::assertSame($brand, $device->getBrand()->getName());
+        self::assertSame($deviceName, $device->getDeviceName());
+    }
+
+    /**
+     * @return iterable<string, array{string, string|null, string|null}>
+     *
+     * @throws void
+     */
+    public static function provideDeviceNames(): iterable
+    {
+        yield 'manufacturer' => ['Toshiba', 'Toshiba', null];
+
+        yield 'manufacturer with two words' => ['Sony Ericsson', 'Sony Ericsson', null];
+
+        yield 'product' => ['iPad', null, 'iPad'];
+
+        yield 'product with manufacturer' => ['Samsung Galaxy', null, 'Samsung Galaxy'];
     }
 
     /** @throws void */
