@@ -91,5 +91,6 @@ For the `DonatjSource`, `getRaw()` returns the original data as an array now, it
 
 Some values in the result have changed too:
 
+- `EndorphinSource`: the version is no longer part of the platform name, `Windows10` is now `Windows` with the version `10.0.0`.
 - `WootheeSource`: the model of a mobile phone is now the device name, it was the version of the browser before. The browser
   name `UNKNOWN` is now `null`.

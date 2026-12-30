@@ -167,7 +167,7 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
             }
 
             foreach ($data as $row) {
-                /** @var array{user_agent?: string, headers?: array<non-empty-string, non-empty-string>, os: array{name?: string, short_name: string|null, version?: string}, client?: array{name?: string, type: string, short_name?: string, engine?: string, engine_version?: string}, bot?: array{name: string, category: string}, os_family: string, device: array{type?: string, model?: string, brand?: string}} $row */
+                /** @var array{user_agent?: string, headers?: array<non-empty-string, non-empty-string>, os: array{name?: string, short_name: string|null, version?: string, platform?: string}, client?: array{name?: string, type: string, short_name?: string, engine?: string, engine_version?: string}, bot?: array{name: string, category: string, producer?: array{name?: string}}, os_family: string, device: array{type?: string, model?: string, brand?: string}} $row */
                 if (!is_array($row)) {
                     continue;
                 }
