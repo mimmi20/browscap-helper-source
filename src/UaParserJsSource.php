@@ -67,6 +67,8 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
     #[Override]
     public function isReady(string $parentMessage): bool
     {
+        // disabled on purpose, even if the path exists: getProperties() only knows the old file names
+        // (like browser-test.json), so with current versions of ua-parser-js all results would be empty
         if (file_exists(self::PATH)) {
             return false;
         }

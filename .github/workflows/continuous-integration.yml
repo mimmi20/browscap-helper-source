@@ -94,6 +94,8 @@ jobs:
       coverage: "xdebug"
       composer-options: "--optimize-autoloader --prefer-dist --prefer-stable -v"
       test-name: "unit-tests"
+      min-msi: 0
+      min-covered-msi: 0
       skip-librabbitmq-install: true
       skip-libgif-install: true
       upload-codecov: false

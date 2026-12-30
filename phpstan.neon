@@ -141,6 +141,8 @@ parameters:
         - src/UaParserJsSource.php
     -
       identifier: argument.named
+      paths:
+        - tests/*
     -
       identifier: shipmonk.deadMethod
 
