@@ -41,6 +41,7 @@ use function is_scalar;
 use function is_string;
 use function mb_str_pad;
 use function mb_strlen;
+use function preg_match;
 use function sprintf;
 use function str_replace;
 
@@ -253,10 +254,7 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                     case 'additional_os_tests.yaml':
                         $agents[$agent]['platform']['name'] = $data['family'] ?? null;
 
-                        $agents[$agent]['platform']['version'] = $this->createVersionString(
-                            $data['major'] ?? null,
-                            $data['minor'] ?? null,
-                        );
+                        $agents[$agent]['platform']['version'] = $this->createVersionString($data);
 
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;
@@ -269,10 +267,7 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                     case 'podcasting_user_agent_strings.yaml':
                         $agents[$agent]['client']['name'] = $data['family'] ?? null;
 
-                        $agents[$agent]['client']['version'] = $this->createVersionString(
-                            $data['major'] ?? null,
-                            $data['minor'] ?? null,
-                        );
+                        $agents[$agent]['client']['version'] = $this->createVersionString($data);
 
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;
@@ -350,17 +345,32 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
         }
     }
 
-    /** @throws void */
-    private function createVersionString(mixed $major, mixed $minor): string | null
+    /**
+     * @param array<mixed> $data
+     *
+     * @throws void
+     */
+    private function createVersionString(array $data): string | null
     {
-        if (!is_string($major) || $major === '') {
-            return null;
+        $version = null;
+
+        foreach (['major', 'minor', 'patch', 'patch_minor'] as $key) {
+            $part = $data[$key] ?? null;
+
+            if (!is_string($part) || $part === '') {
+                break;
+            }
+
+            if ($version === null) {
+                $version = $part;
+
+                continue;
+            }
+
+            // alpha and beta versions like "4.0b4" are split into "4", "0" and "b4"
+            $version .= preg_match('/^[ab]\d/', $part) === 1 ? $part : '.' . $part;
         }
 
-        if (!is_string($minor) || $minor === '') {
-            return $major;
-        }
-
-        return $major . '.' . $minor;
+        return $version;
     }
 }

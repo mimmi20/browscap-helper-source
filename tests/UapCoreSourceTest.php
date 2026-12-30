@@ -99,6 +99,21 @@ final class UapCoreSourceTest extends AbstractSourceTestCase
 
         yield 'minor is empty' => [', major: "12", minor: ""', '12.0.0'];
 
+        yield 'with patch' => [', major: "2", minor: "7", patch: "5"', '2.7.5'];
+
+        yield 'with patch minor' => [
+            ', major: "60", minor: "0", patch: "3112", patch_minor: "78"',
+            '60.0.3112.78',
+        ];
+
+        yield 'patch minor is empty' => [', major: "1", minor: "2", patch: "3", patch_minor: ""', '1.2.3'];
+
+        yield 'patch without minor' => [', major: "1", patch: "3"', '1.0.0'];
+
+        yield 'beta' => [', major: "4", minor: "0", patch: "b4"', '4.0.0-beta+4'];
+
+        yield 'alpha' => [', major: "3", minor: "7", patch: "a1"', '3.7.0-alpha+1'];
+
         yield 'minor only' => [', minor: "3"', null];
 
         yield 'no version' => ['', null];
