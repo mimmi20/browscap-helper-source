@@ -22,11 +22,13 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
 use function assert;
 use function file;
 use function file_exists;
+use function in_array;
 use function is_string;
 use function mb_str_pad;
 use function mb_strlen;
@@ -128,13 +130,30 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
 
                 $headers = ['user-agent' => $testData[0]];
 
+                $platformType = $this->getValue($testData[4] ?? null);
+                $platformName = $this->getValue($testData[5] ?? null);
+                $isIphone     = $platformType === 'iPhone';
+
+                // some lists contain the class of the device instead of the name of the platform
+                $deviceType = $this->mapDeviceType($platformName);
+
+                if ($deviceType instanceof DeviceType || $platformName === null) {
+                    $platformName = $isIphone ? 'iOS' : $platformType;
+                }
+
+                if ($testData[1] === 'Console') {
+                    $deviceType = DeviceType::Console;
+                } elseif ($isIphone) {
+                    $deviceType ??= DeviceType::MobilePhone;
+                }
+
                 yield $uid => new TestProperties(
                     result: $this->createResult(
                         headers: $headers,
                         device: [
                             'architecture' => null,
-                            'brand' => null,
-                            'deviceName' => null,
+                            'brand' => $isIphone ? 'Apple' : null,
+                            'deviceName' => $isIphone ? 'iPhone' : null,
                             'display' => [
                                 'height' => null,
                                 'size' => null,
@@ -146,14 +165,14 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'marketingName' => null,
                             'simCount' => null,
-                            'type' => null,
+                            'type' => $deviceType?->value,
                             'bits' => null,
                         ],
                         os: [
                             'bits' => null,
                             'manufacturer' => null,
                             'marketingName' => null,
-                            'name' => $testData[5] ?? null,
+                            'name' => $platformName,
                             'version' => null,
                         ],
                         client: [
@@ -185,5 +204,23 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
                 );
             }
         }
+    }
+
+    /** @throws void */
+    private function getValue(string | null $value): string | null
+    {
+        return in_array($value, [null, '', '--', 'unknown'], strict: true) ? null : $value;
+    }
+
+    /** @throws void */
+    private function mapDeviceType(string | null $deviceClass): DeviceType | null
+    {
+        return match ($deviceClass) {
+            'Mobile' => DeviceType::MobileDevice,
+            'Mobile - Phone' => DeviceType::MobilePhone,
+            'Mobile - Tablet' => DeviceType::Tablet,
+            'Computer' => DeviceType::Desktop,
+            default => null,
+        };
     }
 }
