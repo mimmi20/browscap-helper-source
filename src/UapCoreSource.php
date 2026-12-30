@@ -246,6 +246,13 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                         $agents[$agent]['device']['name']  = $data['model'] ?? null;
                         $agents[$agent]['device']['brand'] = $data['brand'] ?? null;
 
+                        // "Other" means that the device was not detected
+                        $family = $data['family'] ?? null;
+
+                        $agents[$agent]['device']['marketingName'] = $family === 'Other'
+                            ? null
+                            : $family;
+
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;
 
@@ -301,7 +308,9 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                         ],
                         'dualOrientation' => null,
                         'manufacturer' => null,
-                        'marketingName' => null,
+                        'marketingName' => is_string(
+                            $agent['device']['marketingName'],
+                        ) ? $agent['device']['marketingName'] : null,
                         'simCount' => null,
                         'type' => null,
                         'bits' => null,

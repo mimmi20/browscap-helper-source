@@ -65,6 +65,38 @@ final class UapCoreSourceTest extends AbstractSourceTestCase
 
     /**
      * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    #[DataProvider('provideDeviceFamilies')]
+    public function testMarketingName(string $family, string | null $expected): void
+    {
+        $this->writeFile(
+            'test_device.yaml',
+            'test_cases: [{user_agent_string: test-agent, brand: Alcatel, model: OT510A' . $family . '}]',
+        );
+
+        $device = $this->readSingleProperty()->getResult()->getDevice();
+
+        self::assertSame($expected, $device->getMarketingName());
+        self::assertSame('OT510A', $device->getDeviceName());
+    }
+
+    /**
+     * @return iterable<string, array{string, string|null}>
+     *
+     * @throws void
+     */
+    public static function provideDeviceFamilies(): iterable
+    {
+        yield 'family' => [', family: Alcatel OT510A', 'Alcatel OT510A'];
+
+        yield 'not detected' => [', family: Other', null];
+
+        yield 'no family' => ['', null];
+    }
+
+    /**
+     * @throws SourceException
      * @throws UnexpectedValueException
      * @throws ExpectationFailedException
      */
