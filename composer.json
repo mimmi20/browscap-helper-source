@@ -53,15 +53,13 @@
     "woothee/woothee-testset": "^1.13.0"
   },
   "suggest": {
-    "ext-json": "required for several sources",
-    "ext-pdo": "required for the PdoSource",
-    "ext-simplexml": "required for the EndorphinSource or the SinergiSource",
-    "browscap/browscap": "To read these useragents",
+    "cbschuld/browser.php": "To read these useragents",
     "donatj/phpuseragentparser": "To read these useragents",
+    "endorphin-studio/browser-detector-tests-data": "To read these useragents",
     "jaybizzle/crawler-detect": "To read these useragents",
     "matomo/device-detector": "To read these useragents",
+    "mimmi20/browser-detector": "To read these useragents",
     "mobiledetect/mobiledetectlib": "To read these useragents",
-    "mongodb/mongodb": "To read these useragents",
     "ua-parser/uap-php": "To read the useragents of ua-parser/uap-core (install from source, then run: git -C vendor/ua-parser/uap-php submodule update --init)",
     "whichbrowser/parser": "To read these useragents",
     "woothee/woothee-testset": "To read these useragents"
