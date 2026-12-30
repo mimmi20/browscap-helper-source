@@ -183,7 +183,7 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
                             'bits' => null,
                             'manufacturer' => null,
                             'modus' => null,
-                            'name' => $row['name'] ?? null,
+                            'name' => isset($row['name']) && $row['name'] !== 'UNKNOWN' ? $row['name'] : null,
                             'type' => $row['category'] ?? null,
                             'version' => $isMobilePhone ? null : $row['version'] ?? null,
                         ],

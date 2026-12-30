@@ -139,6 +139,20 @@ final class WootheeSourceTest extends AbstractSourceTestCase
         yield 'transcoder' => ['name: Mobile Transcoder, version: Google', null];
     }
 
+    /**
+     * @throws SourceException
+     * @throws ExpectationFailedException
+     */
+    public function testUnknownBrowserName(): void
+    {
+        $this->writeFile('a.yaml', '[{target: test-agent, category: pc, name: UNKNOWN, os: Linux}]');
+
+        $result = $this->readSingleProperty()->getResult();
+
+        self::assertNull($result->getBrowser()->getName());
+        self::assertSame('Linux', $result->getOs()->getName());
+    }
+
     /** @throws void */
     #[Override]
     protected function createSource(): OutputAwareInterface & SourceInterface
