@@ -13,14 +13,20 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
+use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use JsonException;
 use Override;
 use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
+use UaBits\Bits;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
 use function assert;
@@ -43,6 +49,7 @@ use const STR_PAD_RIGHT;
 
 final class DonatjSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -148,61 +155,86 @@ final class DonatjSource implements OutputAwareInterface, SourceInterface
 
                 $uid = Uuid::uuid4()->toString();
 
+                $headers = ['user-agent' => $agent];
+
                 yield $uid => new TestProperties(
-                    headers: ['user-agent' => $agent],
-                    device: [
-                        'architecture' => null,
-                        'brand' => null,
-                        'deviceName' => null,
-                        'display' => [
-                            'height' => null,
-                            'size' => null,
-                            'touch' => null,
-                            'width' => null,
+                    result: $this->createResult(
+                        headers: $headers,
+                        device: [
+                            'architecture' => Architecture::unknown,
+                            'brand' => null,
+                            'deviceName' => null,
+                            'display' => [
+                                'height' => null,
+                                'size' => null,
+                                'touch' => null,
+                                'width' => null,
+                            ],
+                            'dualOrientation' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'simCount' => null,
+                            'type' => DeviceType::Unknown,
+                            'bits' => Bits::unknown,
+                            'ismobile' => null,
                         ],
-                        'dualOrientation' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'simCount' => null,
-                        'type' => null,
-                        'bits' => null,
-                    ],
-                    os: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'name' => is_string($testData['platform'])
-                            ? $testData['platform']
-                            : null,
-                        'version' => null,
-                    ],
-                    client: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'modus' => null,
-                        'name' => is_string($testData['browser']) ? $testData['browser'] : null,
-                        'type' => null,
-                        'version' => is_string($testData['version'])
-                            ? $testData['version']
-                            : null,
-                    ],
-                    engine: [
-                        'manufacturer' => null,
-                        'name' => null,
-                        'version' => null,
-                    ],
+                        os: [
+                            'bits' => Bits::unknown,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'name' => is_string($testData['platform'])
+                                ? $testData['platform']
+                                : null,
+                            'version' => new NullVersion(),
+                        ],
+                        client: [
+                            'bits' => Bits::unknown,
+                            'manufacturer' => null,
+                            'modus' => null,
+                            'name' => is_string($testData['browser']) ? $testData['browser'] : null,
+                            'type' => $this->mapClientType($testData['class'] ?? null),
+                            'version' => $this->createVersion(
+                                is_string($testData['version'])
+                                ? $testData['version']
+                                : null,
+                            ),
+                        ],
+                        engine: [
+                            'manufacturer' => null,
+                            'name' => null,
+                            'version' => new NullVersion(),
+                        ],
+                    ),
+                    testData: new TestData(
+                        headers: $headers,
+                        sources: [
+                            $this->getName() => [
+                                'date-first' => null,
+                                'date-last' => null,
+                            ],
+                        ],
+                    ),
                     file: $filepath,
-                    dateFirst: null,
-                    dateLast: null,
-                    raw: $test,
-                    sources: [
-                        $this->getName() => [
-                            'date-first' => null,
-                            'date-last' => null,
-                        ],
-                    ],
+                    raw: $testData,
+                    sourceName: $this->getName(),
                 );
             }
         }
+    }
+
+    /** @throws void */
+    private function mapClientType(mixed $classes): ClientType
+    {
+        // the package handles entries without a class as browsers
+        if ($classes === null) {
+            return ClientType::Browser;
+        }
+
+        return match (true) {
+            // some bots are listed as browsers too
+            is_array($classes) && in_array('Bots', $classes, strict: true) => ClientType::Bot,
+            is_array($classes) && in_array('Browsers', $classes, strict: true) => ClientType::Browser,
+            default => ClientType::Unknown,
+        };
     }
 }

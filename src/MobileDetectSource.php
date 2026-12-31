@@ -13,15 +13,22 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
+use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use Override;
 use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
+use UaBits\Bits;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
+use function array_find;
 use function assert;
 use function file_exists;
 use function is_int;
@@ -36,6 +43,7 @@ use const STR_PAD_RIGHT;
 
 final class MobileDetectSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -43,6 +51,31 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
     private const string NAME = 'mobiledetect/mobiledetectlib';
 
     private const string PATH = 'vendor/mobiledetect/mobiledetectlib/tests/providers/vendors';
+
+    private const array OS_KEYS = [
+        'Windows Phone OS',
+        'Windows NT',
+        'Android',
+        'iOS',
+        'BlackBerry',
+        'Symbian',
+        'Sailfish',
+    ];
+
+    /** the more specific browsers have to be listed first */
+    private const array BROWSER_KEYS = [
+        'Opera Mini',
+        'Opera',
+        'Coast',
+        'Iron',
+        'MQQBrowser',
+        'MicroMessenger',
+        'Dolfin',
+        'NokiaBrowser',
+        'SailfishBrowser',
+        'IE',
+        'Chrome',
+    ];
 
     /** @throws void */
     public function __construct()
@@ -124,58 +157,99 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
 
                     $uid = Uuid::uuid4()->toString();
 
+                    $headers = ['user-agent' => $agent];
+
+                    $versions    = $testData['version'] ?? [];
+                    $osName      = $this->findKey($versions, self::OS_KEYS);
+                    $browserName = $this->findKey($versions, self::BROWSER_KEYS);
+
+                    // other browsers on other platforms, like the Android browser, have a "Safari" version too
+                    if ($browserName === null && $osName === 'iOS') {
+                        $browserName = $this->findKey($versions, ['Safari']);
+                    }
+
                     yield $uid => new TestProperties(
-                        headers: ['user-agent' => $agent],
-                        device: [
-                            'architecture' => null,
-                            'brand' => null,
-                            'deviceName' => $testData['model'] ?? null,
-                            'display' => [
-                                'height' => null,
-                                'size' => null,
-                                'touch' => null,
-                                'width' => null,
+                        result: $this->createResult(
+                            headers: $headers,
+                            device: [
+                                'architecture' => Architecture::unknown,
+                                'brand' => null,
+                                'deviceName' => $testData['model'] ?? null,
+                                'display' => [
+                                    'height' => null,
+                                    'size' => null,
+                                    'touch' => null,
+                                    'width' => null,
+                                ],
+                                'dualOrientation' => null,
+                                'manufacturer' => null,
+                                'marketingName' => null,
+                                'simCount' => null,
+                                'type' => match (true) {
+                                    !empty($testData['isTablet']) => DeviceType::Tablet,
+                                    !empty($testData['isMobile']) => DeviceType::MobileDevice,
+                                    default => DeviceType::Unknown,
+                                },
+                                'bits' => Bits::unknown,
+                                'ismobile' => null,
                             ],
-                            'dualOrientation' => null,
-                            'manufacturer' => null,
-                            'marketingName' => null,
-                            'simCount' => null,
-                            'type' => isset($testData['isMobile']) && $testData['isMobile'] ? 'mobile-device' : null,
-                            'bits' => null,
-                        ],
-                        os: [
-                            'bits' => null,
-                            'manufacturer' => null,
-                            'marketingName' => null,
-                            'name' => null,
-                            'version' => null,
-                        ],
-                        client: [
-                            'bits' => null,
-                            'manufacturer' => null,
-                            'modus' => null,
-                            'name' => null,
-                            'type' => null,
-                            'version' => null,
-                        ],
-                        engine: [
-                            'manufacturer' => null,
-                            'name' => null,
-                            'version' => null,
-                        ],
+                            os: [
+                                'bits' => Bits::unknown,
+                                'manufacturer' => null,
+                                'marketingName' => null,
+                                'name' => $osName,
+                                'version' => $this->createVersion(
+                                    $osName === null
+                                    ? null
+                                    : str_replace('_', '.', (string) $versions[$osName]),
+                                ),
+                            ],
+                            client: [
+                                'bits' => Bits::unknown,
+                                'manufacturer' => null,
+                                'modus' => null,
+                                'name' => $browserName,
+                                'type' => ClientType::Unknown,
+                                'version' => $this->createVersion(
+                                    $browserName === null
+                                    ? null
+                                    : str_replace('_', '.', (string) $versions[$browserName]),
+                                ),
+                            ],
+                            engine: [
+                                'manufacturer' => null,
+                                'name' => null,
+                                'version' => new NullVersion(),
+                            ],
+                        ),
+                        testData: new TestData(
+                            headers: $headers,
+                            sources: [
+                                $this->getName() => [
+                                    'date-first' => null,
+                                    'date-last' => null,
+                                ],
+                            ],
+                        ),
                         file: $filepath,
-                        dateFirst: null,
-                        dateLast: null,
                         raw: $testData,
-                        sources: [
-                            $this->getName() => [
-                                'date-first' => null,
-                                'date-last' => null,
-                            ],
-                        ],
+                        sourceName: $this->getName(),
                     );
                 }
             }
         }
+    }
+
+    /**
+     * @param array<string, mixed>   $versions
+     * @param list<non-empty-string> $keys
+     *
+     * @return non-empty-string|null
+     *
+     * @throws void
+     */
+    private function findKey(array $versions, array $keys): string | null
+    {
+        return array_find($keys, static fn (string $key): bool => !empty($versions[$key]));
     }
 }

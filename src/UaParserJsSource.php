@@ -13,6 +13,7 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
+use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowscapHelper\Source\Exception\SourceException;
 use BrowserDetector\Iterator\FilterIterator;
@@ -23,10 +24,15 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
+use UaBits\Bits;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
-use function array_change_key_case;
 use function assert;
+use function basename;
+use function dirname;
 use function file_exists;
 use function file_get_contents;
 use function in_array;
@@ -40,20 +46,20 @@ use function mb_trim;
 use function sprintf;
 use function str_replace;
 
-use const CASE_LOWER;
 use const JSON_THROW_ON_ERROR;
 use const PHP_EOL;
 use const STR_PAD_RIGHT;
 
 final class UaParserJsSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
 
     private const string NAME = 'ua-parser-js';
 
-    private const string PATH = 'node_modules/ua-parser-js/test';
+    private const string PATH = 'node_modules/ua-parser-js/test/data/ua';
 
     /** @throws void */
     public function __construct()
@@ -66,7 +72,7 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
     public function isReady(string $parentMessage): bool
     {
         if (file_exists(self::PATH)) {
-            return false;
+            return true;
         }
 
         $this->writeln(
@@ -95,64 +101,8 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
             options: OutputInterface::VERBOSITY_VERBOSE,
         );
 
-        $agents = [];
-        $base   = [
-            'client' => [
-                'bits' => null,
-                'isbot' => null,
-                'manufacturer' => null,
-                'modus' => null,
-                'name' => null,
-                'type' => null,
-                'version' => null,
-            ],
-            'device' => [
-                'brand' => null,
-                'deviceName' => null,
-                'display' => [
-                    'height' => null,
-                    'size' => null,
-                    'touch' => null,
-                    'type' => null,
-                    'width' => null,
-                ],
-                'dualOrientation' => null,
-                'ismobile' => null,
-                'manufacturer' => null,
-                'marketingName' => null,
-                'simCount' => null,
-                'type' => null,
-            ],
-            'engine' => [
-                'manufacturer' => null,
-                'name' => null,
-                'version' => null,
-            ],
-            'platform' => [
-                'bits' => null,
-                'manufacturer' => null,
-                'marketingName' => null,
-                'name' => null,
-                'version' => null,
-            ],
-            'file' => [],
-            'headers' => ['user-agent' => null],
-            'date-first' => null,
-            'date-last' => null,
-            'raw' => [],
-        ];
-
-        $message = $parentMessage . sprintf('- reading path %s', self::PATH);
-
-        if (mb_strlen($message) > $messageLength) {
-            $messageLength = mb_strlen($message);
-        }
-
-        $this->write(
-            "\r" . '<info>' . mb_str_pad($message, $messageLength, ' ', STR_PAD_RIGHT) . '</info>',
-            newline: false,
-            options: OutputInterface::VERBOSITY_VERBOSE,
-        );
+        $agents       = [];
+        $mediaPlayers = [];
 
         try {
             $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(self::PATH));
@@ -209,7 +159,8 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
                 continue;
             }
 
-            $providerName = $file->getFilename();
+            // the tests are split by the detected property, so one user agent may be part of multiple files
+            $type = basename(dirname($filepath));
 
             foreach ($provider as $data) {
                 assert(is_array($data));
@@ -221,148 +172,147 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
                     continue;
                 }
 
-                if (!isset($agents[$agent])) {
-                    $agents[$agent] = $base;
+                $agents[$agent] ??= [];
 
-                    $agents[$agent]['headers']['user-agent'] = $agent;
+                if (!is_array($data['expect'] ?? null)) {
+                    continue;
                 }
 
-                switch ($providerName) {
-                    case 'browser-test.json':
-                        $agents[$agent]['client']['name']    = is_string($data['expect']['name'])
-                        && $data['expect']['name'] !== 'undefined'
-                            ? $data['expect']['name']
-                            : null;
-                        $agents[$agent]['client']['version'] = is_string($data['expect']['version'])
-                        && $data['expect']['version'] !== 'undefined'
-                            ? $data['expect']['version']
-                            : null;
+                $agents[$agent][$type] = $data['expect'];
 
-                        $agents[$agent]['raw'][$providerName]  = $data['expect'];
-                        $agents[$agent]['file'][$providerName] = $filepath;
-
-                        break;
-                    case 'device-test.json':
-                        $agents[$agent]['device']['name']  = is_string($data['expect']['model'])
-                        && $data['expect']['model'] !== 'undefined'
-                            ? $data['expect']['model']
-                            : null;
-                        $agents[$agent]['device']['brand'] = is_string($data['expect']['vendor'])
-                        && $data['expect']['vendor'] !== 'undefined'
-                            ? $data['expect']['vendor']
-                            : null;
-                        $agents[$agent]['device']['type']  = is_string($data['expect']['type'])
-                        && $data['expect']['type'] !== 'undefined'
-                            ? $data['expect']['type']
-                            : null;
-
-                        $agents[$agent]['raw'][$providerName]  = $data['expect'];
-                        $agents[$agent]['file'][$providerName] = $filepath;
-
-                        break;
-                    case 'os-test.json':
-                        $agents[$agent]['platform']['name']    = is_string($data['expect']['name'])
-                        && $data['expect']['name'] !== 'undefined'
-                            ? $data['expect']['name']
-                            : null;
-                        $agents[$agent]['platform']['version'] = is_string($data['expect']['version'])
-                        && $data['expect']['version'] !== 'undefined'
-                            ? $data['expect']['version']
-                            : null;
-
-                        $agents[$agent]['raw'][$providerName]  = $data['expect'];
-                        $agents[$agent]['file'][$providerName] = $filepath;
-
-                        break;
-                    case 'engine-test.json':
-                        $agents[$agent]['engine']['name']    = is_string($data['expect']['name'])
-                        && $data['expect']['name'] !== 'undefined'
-                            ? $data['expect']['name']
-                            : null;
-                        $agents[$agent]['engine']['version'] = is_string($data['expect']['version'])
-                        && $data['expect']['version'] !== 'undefined'
-                            ? $data['expect']['version']
-                            : null;
-
-                        $agents[$agent]['raw'][$providerName]  = $data['expect'];
-                        $agents[$agent]['file'][$providerName] = $filepath;
-
-                        break;
+                // the type of the media players is not part of the expected data
+                if ($type === 'extension' && basename($filepath) === 'mediaplayer.json') {
+                    $mediaPlayers[$agent] = true;
                 }
             }
         }
 
-        foreach ($agents as $agent) {
+        foreach ($agents as $agent => $raw) {
             $uid = Uuid::uuid4()->toString();
 
+            // numeric keys are converted to integers by PHP
+            $headers = ['user-agent' => $agent];
+
+            // the extensions describe either a client or a device, they must not replace the default values
+            $extension = $raw['extension'] ?? [];
+            $browser   = ($raw['browser'] ?? []) + $extension;
+            $device    = ($raw['device'] ?? []) + $extension;
+            $os        = $raw['os'] ?? [];
+            $engine    = $raw['engine'] ?? [];
+
             yield $uid => new TestProperties(
-                headers: array_change_key_case($agent['headers'], CASE_LOWER),
-                device: [
-                    'architecture' => null,
-                    'brand' => is_string(
-                        $agent['device']['brand'] ?? null,
-                    ) ? $agent['device']['brand'] : null,
-                    'deviceName' => is_string(
-                        $agent['device']['name'] ?? null,
-                    ) ? $agent['device']['name'] : null,
-                    'display' => [
-                        'height' => null,
-                        'size' => null,
-                        'touch' => null,
-                        'width' => null,
+                result: $this->createResult(
+                    headers: $headers,
+                    device: [
+                        'architecture' => $this->mapArchitecture(
+                            $this->getExpected($raw['cpu'] ?? [], 'architecture'),
+                        ),
+                        'brand' => $this->getExpected($device, 'vendor'),
+                        'deviceName' => $this->getExpected($device, 'model'),
+                        'display' => [
+                            'height' => null,
+                            'size' => null,
+                            'touch' => null,
+                            'width' => null,
+                        ],
+                        'dualOrientation' => null,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'simCount' => null,
+                        'type' => $this->mapDeviceType($this->getExpected($device, 'type')),
+                        'bits' => Bits::unknown,
+                        'ismobile' => null,
                     ],
-                    'dualOrientation' => null,
-                    'manufacturer' => null,
-                    'marketingName' => null,
-                    'simCount' => null,
-                    'type' => is_string(
-                        $agent['device']['type'] ?? null,
-                    ) ? $agent['device']['type'] : null,
-                    'bits' => null,
-                ],
-                os: [
-                    'bits' => null,
-                    'manufacturer' => null,
-                    'marketingName' => null,
-                    'name' => is_string(
-                        $agent['platform']['name'] ?? null,
-                    ) ? $agent['platform']['name'] : null,
-                    'version' => is_string(
-                        $agent['platform']['version'] ?? null,
-                    ) ? $agent['platform']['version'] : null,
-                ],
-                client: [
-                    'bits' => null,
-                    'manufacturer' => null,
-                    'modus' => null,
-                    'name' => is_string(
-                        $agent['client']['name'] ?? null,
-                    ) ? $agent['client']['name'] : null,
-                    'type' => null,
-                    'version' => is_string(
-                        $agent['client']['version'] ?? null,
-                    ) ? $agent['client']['version'] : null,
-                ],
-                engine: [
-                    'manufacturer' => null,
-                    'name' => is_string(
-                        $agent['engine']['name'] ?? null,
-                    ) ? $agent['engine']['name'] : null,
-                    'version' => is_string(
-                        $agent['engine']['version'] ?? null,
-                    ) ? $agent['engine']['version'] : null,
-                ],
+                    os: [
+                        'bits' => Bits::unknown,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'name' => $this->getExpected($os, 'name'),
+                        'version' => $this->createVersion($this->getExpected($os, 'version')),
+                    ],
+                    client: [
+                        'bits' => Bits::unknown,
+                        'manufacturer' => null,
+                        'modus' => null,
+                        'name' => $this->getExpected($browser, 'name'),
+                        'type' => $this->mapClientType(
+                            $this->getExpected(
+                                $browser,
+                                'type',
+                            ) ?? (isset($mediaPlayers[$agent]) ? 'mediaplayer' : null),
+                        ),
+                        'version' => $this->createVersion($this->getExpected($browser, 'version')),
+                    ],
+                    engine: [
+                        'manufacturer' => null,
+                        'name' => $this->getExpected($engine, 'name'),
+                        'version' => $this->createVersion($this->getExpected($engine, 'version')),
+                    ],
+                ),
+                testData: new TestData(
+                    headers: $headers,
+                    sources: [
+                        $this->getName() => [
+                            'date-first' => null,
+                            'date-last' => null,
+                        ],
+                    ],
+                ),
                 file: null,
-                dateFirst: null,
-                dateLast: null,
-                raw: $agent['raw'],
-                sources: [
-                    $this->getName() => [
-                        'date-first' => null,
-                        'date-last' => null,
-                    ],
-                ],
+                raw: $raw,
+                sourceName: $this->getName(),
             );
         }
+    }
+
+    /**
+     * @param array<mixed> $expected
+     *
+     * @throws void
+     */
+    private function getExpected(array $expected, string $property): string | null
+    {
+        $value = $expected[$property] ?? null;
+
+        return is_string($value) && !in_array($value, ['', 'undefined'], strict: true) ? $value : null;
+    }
+
+    /** @throws void */
+    private function mapArchitecture(string | null $architecture): Architecture
+    {
+        return match ($architecture) {
+            'amd64' => Architecture::x64,
+            'ia32' => Architecture::x86,
+            'arm', 'arm64' => Architecture::arm,
+            default => Architecture::unknown,
+        };
+    }
+
+    /** @throws void */
+    private function mapDeviceType(string | null $type): DeviceType
+    {
+        return match ($type) {
+            'mobile' => DeviceType::MobileDevice,
+            'tablet' => DeviceType::Tablet,
+            'smarttv' => DeviceType::Tv,
+            'console' => DeviceType::Console,
+            'wearable' => DeviceType::Wearable,
+            default => DeviceType::Unknown,
+        };
+    }
+
+    /** @throws void */
+    private function mapClientType(string | null $type): ClientType
+    {
+        return match ($type) {
+            'inapp' => ClientType::Application,
+            'crawler' => ClientType::Crawler,
+            'fetcher' => ClientType::Bot,
+            'email' => ClientType::EmailClient,
+            'library' => ClientType::Library,
+            'cli' => ClientType::Tool,
+            'mediaplayer' => ClientType::MultimediaPlayer,
+            default => ClientType::Unknown,
+        };
     }
 }

@@ -13,9 +13,11 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
+use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowscapHelper\Source\Exception\SourceException;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use Override;
 use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
@@ -23,25 +25,30 @@ use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaArchitecture\Architecture;
+use UaBits\Bits;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
 use function array_key_exists;
-use function array_merge;
 use function assert;
+use function basename;
+use function dirname;
 use function file_exists;
+use function in_array;
 use function is_array;
-use function is_int;
 use function is_string;
 use function mb_str_pad;
 use function mb_strlen;
 use function sprintf;
-use function str_contains;
 use function str_replace;
 
 use const STR_PAD_RIGHT;
 
 final class EndorphinSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -49,6 +56,24 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
     private const string NAME = 'endorphin-studio/browser-detector';
 
     private const string PATH = 'vendor/endorphin-studio/browser-detector-tests-data/data';
+
+    /** the devices are named after the product or after the manufacturer, these names are manufacturers */
+    private const array MANUFACTURERS = [
+        'AOPEN',
+        'Asus',
+        'Huawei',
+        'MegaFon',
+        'Oppo',
+        'Rikomagic',
+        'Roku',
+        'Samsung',
+        'Sony',
+        'Sony Ericsson',
+        'Toshiba',
+        'Vivo',
+        'Xiaomi',
+        'ZTE',
+    ];
 
     /** @throws void */
     public function __construct()
@@ -91,63 +116,7 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
         );
 
         $agents = [];
-        $base   = [
-            'client' => [
-                'bits' => null,
-                'isbot' => null,
-                'manufacturer' => null,
-                'modus' => null,
-                'name' => null,
-                'type' => null,
-                'version' => null,
-            ],
-            'device' => [
-                'brand' => null,
-                'deviceName' => null,
-                'display' => [
-                    'height' => null,
-                    'size' => null,
-                    'touch' => null,
-                    'type' => null,
-                    'width' => null,
-                ],
-                'dualOrientation' => null,
-                'ismobile' => null,
-                'manufacturer' => null,
-                'marketingName' => null,
-                'simCount' => null,
-                'type' => null,
-            ],
-            'engine' => [
-                'manufacturer' => null,
-                'name' => null,
-                'version' => null,
-            ],
-            'platform' => [
-                'bits' => null,
-                'manufacturer' => null,
-                'marketingName' => null,
-                'name' => null,
-                'version' => null,
-            ],
-            'file' => [],
-            'headers' => ['user-agent' => null],
-            'date-first' => null,
-            'date-last' => null,
-            'raw' => [],
-        ];
-
-        $message = $parentMessage . sprintf('- reading path %s', self::PATH);
-
-        if (mb_strlen($message) > $messageLength) {
-            $messageLength = mb_strlen($message);
-        }
-
-        $this->write(
-            "\r" . '<info>' . mb_str_pad($message, $messageLength, ' ', STR_PAD_RIGHT) . '</info>',
-            newline: false,
-            options: OutputInterface::VERBOSITY_VERBOSE,
-        );
+        $paths  = [];
 
         try {
             $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(self::PATH));
@@ -188,137 +157,128 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
                 continue;
             }
 
-            if (isset($provider['checkList']['name']) && str_contains($filepath, '/browser/')) {
-                $expected = [
-                    'client' => [
-                        'name' => $provider['checkList']['name'],
-                    ],
-                    'raw' => $provider['checkList'],
-                ];
+            $type      = basename(dirname($filepath));
+            $checkList = $provider['checkList'];
 
-                if (isset($provider['checkList']['type'])) {
-                    $expected['client']['type'] = $provider['checkList']['type'];
-                }
-            } elseif (isset($provider['checkList']['name']) && str_contains($filepath, '/device/')) {
-                $expected = [
-                    'device' => [
-                        'name' => $provider['checkList']['model'] ?? $provider['checkList']['name'],
-                    ],
-                    'raw' => $provider['checkList'],
-                ];
+            $isUsable = match ($type) {
+                'browser', 'device', 'os' => isset($checkList['name']),
+                'robot' => isset($checkList['name']) || isset($checkList['owner']),
+                'model' => isset($checkList['model']),
+                default => false,
+            };
 
-                if (isset($provider['checkList']['type'])) {
-                    $expected['device']['type'] = $provider['checkList']['type'];
-                }
-            } elseif (isset($provider['checkList']['name']) && str_contains($filepath, '/os/')) {
-                $name = $provider['checkList']['name'] === 'Windows'
-                && isset($provider['checkList']['version'])
-                && (
-                    is_string($provider['checkList']['version'])
-                    || is_int($provider['checkList']['version'])
-                )
-                    ? $provider['checkList']['name'] . $provider['checkList']['version']
-                    : $provider['checkList']['name'];
-
-                $expected = [
-                    'os' => ['name' => $name],
-                    'raw' => $provider['checkList'],
-                ];
-            } elseif (isset($provider['checkList']['name']) && str_contains($filepath, '/robot/')) {
-                $expected = [
-                    'client' => [
-                        'name' => $provider['checkList']['name'],
-                        'type' => 'robot',
-                    ],
-                    'raw' => $provider['checkList'],
-                ];
-            } else {
-                $expected = [];
-            }
-
-            if (empty($expected)) {
+            if (!$isUsable) {
                 continue;
             }
 
             foreach ($provider['uaList'] as $ua) {
                 $agent = (string) $ua;
 
-                $agents[$agent] = isset($agents[$agent]) ? array_merge(
-                    $agents[$agent],
-                    [
-                        'headers' => ['user-agent' => $agent],
-                    ],
-                    $expected,
-                ) : array_merge(
-                    $base,
-                    [
-                        'file' => $filepath,
-                        'headers' => ['user-agent' => $agent],
-                    ],
-                    $expected,
-                );
+                $agents[$agent][$type] = $checkList;
+                $paths[$agent]       ??= $filepath;
             }
         }
 
-        foreach ($agents as $agent) {
+        foreach ($agents as $agent => $raw) {
             $uid = Uuid::uuid4()->toString();
 
+            // numeric keys are converted to integers by PHP
+            $headers = ['user-agent' => $agent];
+
+            $device = $raw['device'] ?? [];
+            $os     = $raw['os'] ?? [];
+            $robot  = $raw['robot'] ?? null;
+            $client = $robot ?? $raw['browser'] ?? [];
+
+            $deviceName = $device['name'] ?? null;
+            $brand      = null;
+
+            if (in_array($deviceName, self::MANUFACTURERS, strict: true)) {
+                $brand      = $deviceName;
+                $deviceName = null;
+            }
+
             yield $uid => new TestProperties(
-                headers: ['user-agent' => $agent['headers']['user-agent']],
-                device: [
-                    'architecture' => null,
-                    'brand' => null,
-                    'deviceName' => is_string(
-                        $agent['device']['name'] ?? null,
-                    ) ? $agent['device']['name'] : null,
-                    'display' => [
-                        'height' => null,
-                        'size' => null,
-                        'touch' => null,
-                        'width' => null,
+                result: $this->createResult(
+                    headers: $headers,
+                    device: [
+                        'architecture' => Architecture::unknown,
+                        'brand' => $brand,
+                        'deviceName' => $raw['model']['model'] ?? $device['model'] ?? $deviceName,
+                        'display' => [
+                            'height' => null,
+                            'size' => null,
+                            'touch' => null,
+                            'width' => null,
+                        ],
+                        'dualOrientation' => null,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'simCount' => null,
+                        'type' => $this->mapDeviceType($device['type'] ?? null),
+                        'bits' => Bits::unknown,
+                        'ismobile' => null,
                     ],
-                    'dualOrientation' => null,
-                    'manufacturer' => null,
-                    'marketingName' => null,
-                    'simCount' => null,
-                    'type' => is_string(
-                        $agent['device']['type'] ?? null,
-                    ) ? $agent['device']['type'] : null,
-                    'bits' => null,
-                ],
-                os: [
-                    'bits' => null,
-                    'manufacturer' => null,
-                    'marketingName' => null,
-                    'name' => is_string($agent['os']['name'] ?? null) ? $agent['os']['name'] : null,
-                    'version' => null,
-                ],
-                client: [
-                    'bits' => null,
-                    'manufacturer' => null,
-                    'modus' => null,
-                    'name' => is_string($agent['client']['name']) ? $agent['client']['name'] : null,
-                    'type' => is_string(
-                        $agent['client']['type'] ?? null,
-                    ) ? $agent['client']['type'] : null,
-                    'version' => null,
-                ],
-                engine: [
-                    'manufacturer' => $agent['engine']['manufacturer'],
-                    'name' => is_string($agent['engine']['name']) ? $agent['engine']['name'] : null,
-                    'version' => $agent['engine']['version'],
-                ],
-                file: $agent['file'],
-                dateFirst: null,
-                dateLast: null,
-                raw: $agent['raw'],
-                sources: [
-                    $this->getName() => [
-                        'date-first' => null,
-                        'date-last' => null,
+                    os: [
+                        'bits' => Bits::unknown,
+                        'manufacturer' => null,
+                        'marketingName' => null,
+                        'name' => $os['name'] ?? null,
+                        'version' => $this->createVersion($os['version'] ?? null),
                     ],
-                ],
+                    client: [
+                        'bits' => Bits::unknown,
+                        'manufacturer' => $robot['owner'] ?? null,
+                        'modus' => null,
+                        'name' => $client['name'] ?? null,
+                        'type' => match (true) {
+                            $robot !== null => $this->mapRobotType($robot['type'] ?? null),
+                            isset($raw['browser']) => ClientType::Browser,
+                            default => ClientType::Unknown,
+                        },
+                        'version' => new NullVersion(),
+                    ],
+                    engine: [
+                        'manufacturer' => null,
+                        'name' => null,
+                        'version' => new NullVersion(),
+                    ],
+                ),
+                testData: new TestData(
+                    headers: $headers,
+                    sources: [
+                        $this->getName() => [
+                            'date-first' => null,
+                            'date-last' => null,
+                        ],
+                    ],
+                ),
+                file: $paths[$agent] ?? null,
+                raw: $raw,
+                sourceName: $this->getName(),
             );
         }
+    }
+
+    /** @throws void */
+    private function mapDeviceType(string | null $type): DeviceType
+    {
+        return match ($type) {
+            'mobile' => DeviceType::MobileDevice,
+            'e-reader' => DeviceType::EbookReader,
+            'player' => DeviceType::MediaPlayer,
+            default => DeviceType::Unknown,
+        };
+    }
+
+    /** @throws void */
+    private function mapRobotType(string | null $type): ClientType
+    {
+        return match ($type) {
+            'Search Engine' => ClientType::SearchEngine,
+            'Site Monitor' => ClientType::SiteMonitor,
+            'RSS Reader' => ClientType::FeedReader,
+            default => ClientType::Bot,
+        };
     }
 }

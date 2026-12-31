@@ -13,6 +13,7 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
+use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
 use JsonException;
@@ -21,6 +22,10 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
+use UaBits\Bits;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -43,6 +48,7 @@ use const STR_PAD_RIGHT;
 
 final class BrowserDetectorSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -147,55 +153,64 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
 
                 $uid = Uuid::uuid4()->toString();
 
+                $headers = array_change_key_case($test['headers'], CASE_LOWER);
+
                 yield $uid => new TestProperties(
-                    headers: array_change_key_case($test['headers'], CASE_LOWER),
-                    device: [
-                        'architecture' => $test['device']['architecture'],
-                        'brand' => $test['device']['brand'],
-                        'deviceName' => $test['device']['deviceName'],
-                        'display' => [
-                            'height' => $test['device']['display']['height'],
-                            'size' => $test['device']['display']['size'],
-                            'touch' => $test['device']['display']['touch'],
-                            'width' => $test['device']['display']['width'],
+                    result: $this->createResult(
+                        headers: $headers,
+                        device: [
+                            'architecture' => Architecture::tryFrom(
+                                $test['device']['architecture'] ?? '',
+                            ) ?? Architecture::unknown,
+                            'brand' => $test['device']['brand'],
+                            'deviceName' => $test['device']['deviceName'],
+                            'display' => [
+                                'height' => $test['device']['display']['height'],
+                                'size' => $test['device']['display']['size'],
+                                'touch' => $test['device']['display']['touch'],
+                                'width' => $test['device']['display']['width'],
+                            ],
+                            'dualOrientation' => $test['device']['dualOrientation'] ?? null,
+                            'manufacturer' => $test['device']['manufacturer'],
+                            'marketingName' => $test['device']['marketingName'],
+                            'simCount' => $test['device']['simCount'] ?? null,
+                            'type' => DeviceType::fromName($test['device']['type'] ?? ''),
+                            'bits' => Bits::tryFrom($test['device']['bits'] ?? 0) ?? Bits::unknown,
+                            'ismobile' => $test['device']['ismobile'] ?? null,
                         ],
-                        'dualOrientation' => $test['device']['dualOrientation'] ?? null,
-                        'manufacturer' => $test['device']['manufacturer'],
-                        'marketingName' => $test['device']['marketingName'],
-                        'simCount' => $test['device']['simCount'] ?? null,
-                        'type' => $test['device']['type'],
-                        'bits' => $test['device']['bits'] ?? null,
-                    ],
-                    os: [
-                        'bits' => $test['os']['bits'] ?? null,
-                        'manufacturer' => $test['os']['manufacturer'],
-                        'marketingName' => $test['os']['marketingName'],
-                        'name' => $test['os']['name'],
-                        'version' => $test['os']['version'] ?? null,
-                    ],
-                    client: [
-                        'bits' => $test['client']['bits'] ?? null,
-                        'manufacturer' => $test['client']['manufacturer'] ?? null,
-                        'modus' => $test['client']['modus'] ?? null,
-                        'name' => $test['client']['name'] ?? null,
-                        'type' => $test['client']['type'] ?? null,
-                        'version' => $test['client']['version'] ?? null,
-                    ],
-                    engine: [
-                        'manufacturer' => $test['engine']['manufacturer'],
-                        'name' => $test['engine']['name'],
-                        'version' => $test['engine']['version'],
-                    ],
+                        os: [
+                            'bits' => Bits::tryFrom($test['os']['bits'] ?? 0) ?? Bits::unknown,
+                            'manufacturer' => $test['os']['manufacturer'],
+                            'marketingName' => $test['os']['marketingName'],
+                            'name' => $test['os']['name'],
+                            'version' => $this->createVersion($test['os']['version'] ?? null),
+                        ],
+                        client: [
+                            'bits' => Bits::tryFrom($test['client']['bits'] ?? 0) ?? Bits::unknown,
+                            'manufacturer' => $test['client']['manufacturer'] ?? null,
+                            'modus' => $test['client']['modus'] ?? null,
+                            'name' => $test['client']['name'] ?? null,
+                            'type' => ClientType::fromName($test['client']['type'] ?? ''),
+                            'version' => $this->createVersion($test['client']['version'] ?? null),
+                        ],
+                        engine: [
+                            'manufacturer' => $test['engine']['manufacturer'],
+                            'name' => $test['engine']['name'],
+                            'version' => $this->createVersion($test['engine']['version']),
+                        ],
+                    ),
+                    testData: new TestData(
+                        headers: $headers,
+                        sources: [
+                            $this->getName() => [
+                                'date-first' => null,
+                                'date-last' => null,
+                            ],
+                        ],
+                    ),
                     file: $filepath,
-                    dateFirst: null,
-                    dateLast: null,
                     raw: $test,
-                    sources: [
-                        $this->getName() => [
-                            'date-first' => null,
-                            'date-last' => null,
-                        ],
-                    ],
+                    sourceName: $this->getName(),
                 );
             }
         }

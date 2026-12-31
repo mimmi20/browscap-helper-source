@@ -19,6 +19,7 @@ $config = new Configuration();
 $config
     // Adjusting scanned paths
     ->addPathToScan(__DIR__ . '/src', isDev: false)
+    ->addPathToScan(__DIR__ . '/tests', isDev: true)
     // applies only to directory scanning, not directly listed files
     ->setFileExtensions(['php'])
 
@@ -33,12 +34,14 @@ $config
     ->ignoreErrorsOnPackage('matomo/device-detector', [ErrorType::DEV_DEPENDENCY_IN_PROD])
     ->ignoreErrorsOnPackage('mimmi20/browser-detector', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('mobiledetect/mobiledetectlib', [ErrorType::UNUSED_DEPENDENCY])
+    ->ignoreErrorsOnPackage('phpstan/phpstan-phpunit', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('phpstan/phpstan', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('rector/rector', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('shipmonk/composer-dependency-analyser', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('shipmonk/dead-code-detector', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('symplify/phpstan-rules', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('tomasvotruba/type-coverage', [ErrorType::UNUSED_DEPENDENCY])
+    ->ignoreErrorsOnPackage('ua-parser/uap-php', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage('whichbrowser/parser', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnPackage(
         'jbelien/phpstan-sarif-formatter',

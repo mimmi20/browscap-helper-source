@@ -13,19 +13,26 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
+use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowscapHelper\Source\Exception\SourceException;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use Override;
 use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
+use UaBits\Bits;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
 use function assert;
 use function file;
 use function file_exists;
+use function in_array;
 use function is_string;
 use function mb_str_pad;
 use function mb_strlen;
@@ -37,6 +44,7 @@ use const STR_PAD_RIGHT;
 
 final class CbschuldSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -124,58 +132,107 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
 
                 $uid = Uuid::uuid4()->toString();
 
+                $headers = ['user-agent' => $testData[0]];
+
+                $platformType    = $this->getValue($testData[4] ?? null);
+                $platformName    = $this->getValue($testData[5] ?? null);
+                $platformVersion = $this->getValue($testData[7] ?? null);
+                $isIphone        = $platformType === 'iPhone';
+
+                // some lists contain the class of the device instead of the name of the platform
+                $deviceType = $this->mapDeviceType($platformName);
+
+                if ($deviceType instanceof DeviceType || $platformName === null) {
+                    $platformName = $isIphone ? 'iOS' : $platformType;
+                }
+
+                if ($testData[1] === 'Console') {
+                    $deviceType = DeviceType::Console;
+                } elseif ($isIphone) {
+                    $deviceType ??= DeviceType::MobilePhone;
+                } elseif (!$deviceType instanceof DeviceType) {
+                    $deviceType = DeviceType::Unknown;
+                }
+
                 yield $uid => new TestProperties(
-                    headers: ['user-agent' => $testData[0]],
-                    device: [
-                        'architecture' => null,
-                        'brand' => null,
-                        'deviceName' => null,
-                        'display' => [
-                            'height' => null,
-                            'size' => null,
-                            'touch' => null,
-                            'type' => null,
-                            'width' => null,
+                    result: $this->createResult(
+                        headers: $headers,
+                        device: [
+                            'architecture' => Architecture::unknown,
+                            'brand' => $isIphone ? 'Apple' : null,
+                            'deviceName' => $isIphone ? 'iPhone' : null,
+                            'display' => [
+                                'height' => null,
+                                'size' => null,
+                                'touch' => null,
+                                'type' => null,
+                                'width' => null,
+                            ],
+                            'dualOrientation' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'simCount' => null,
+                            'type' => $deviceType,
+                            'bits' => Bits::unknown,
+                            'ismobile' => null,
                         ],
-                        'dualOrientation' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'simCount' => null,
-                        'type' => null,
-                        'bits' => null,
-                    ],
-                    os: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'name' => $testData[5] ?? null,
-                        'version' => null,
-                    ],
-                    client: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'modus' => null,
-                        'name' => $testData[2],
-                        'type' => null,
-                        'version' => $testData[3],
-                    ],
-                    engine: [
-                        'manufacturer' => null,
-                        'name' => null,
-                        'version' => null,
-                    ],
+                        os: [
+                            'bits' => Bits::unknown,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'name' => $platformName,
+                            'version' => $this->createVersion(
+                                $platformVersion === null
+                                ? null
+                                : str_replace('_', '.', $platformVersion),
+                            ),
+                        ],
+                        client: [
+                            'bits' => Bits::unknown,
+                            'manufacturer' => null,
+                            'modus' => null,
+                            'name' => $testData[2],
+                            'type' => ClientType::Browser,
+                            'version' => $this->createVersion($testData[3]),
+                        ],
+                        engine: [
+                            'manufacturer' => null,
+                            'name' => null,
+                            'version' => new NullVersion(),
+                        ],
+                    ),
+                    testData: new TestData(
+                        headers: $headers,
+                        sources: [
+                            $this->getName() => [
+                                'date-first' => null,
+                                'date-last' => null,
+                            ],
+                        ],
+                    ),
                     file: $filepath,
-                    dateFirst: null,
-                    dateLast: null,
                     raw: $testData,
-                    sources: [
-                        $this->getName() => [
-                            'date-first' => null,
-                            'date-last' => null,
-                        ],
-                    ],
+                    sourceName: $this->getName(),
                 );
             }
         }
+    }
+
+    /** @throws void */
+    private function getValue(string | null $value): string | null
+    {
+        return in_array($value, [null, '', '--', 'unknown'], strict: true) ? null : $value;
+    }
+
+    /** @throws void */
+    private function mapDeviceType(string | null $deviceClass): DeviceType | null
+    {
+        return match ($deviceClass) {
+            'Mobile' => DeviceType::MobileDevice,
+            'Mobile - Phone' => DeviceType::MobilePhone,
+            'Mobile - Tablet' => DeviceType::Tablet,
+            'Computer' => DeviceType::Desktop,
+            default => null,
+        };
     }
 }

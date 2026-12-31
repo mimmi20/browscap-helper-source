@@ -13,8 +13,10 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
+use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use Override;
 use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
@@ -22,6 +24,10 @@ use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaArchitecture\Architecture;
+use UaBits\Bits;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
 use function array_key_exists;
@@ -39,6 +45,7 @@ use const STR_PAD_RIGHT;
 
 final class WootheeSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -138,57 +145,91 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
 
                 $uid = Uuid::uuid4()->toString();
 
+                $headers = ['user-agent' => $agent];
+
+                // for mobile phones the version is the model of the device, but transcoders are no devices
+                $isMobilePhone = ($row['category'] ?? null) === 'mobilephone';
+                $deviceName    = $isMobilePhone && ($row['name'] ?? null) !== 'Mobile Transcoder'
+                    ? $row['version'] ?? null
+                    : null;
+
                 yield $uid => new TestProperties(
-                    headers: ['user-agent' => $agent],
-                    device: [
-                        'architecture' => null,
-                        'brand' => null,
-                        'deviceName' => null,
-                        'display' => [
-                            'height' => null,
-                            'size' => null,
-                            'touch' => null,
-                            'width' => null,
+                    result: $this->createResult(
+                        headers: $headers,
+                        device: [
+                            'architecture' => Architecture::unknown,
+                            'brand' => null,
+                            'deviceName' => $deviceName === 'UNKNOWN' ? null : $deviceName,
+                            'display' => [
+                                'height' => null,
+                                'size' => null,
+                                'touch' => null,
+                                'width' => null,
+                            ],
+                            'dualOrientation' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'simCount' => null,
+                            'type' => $this->mapDeviceType(
+                                $row['category'] ?? null,
+                                $row['os'] ?? null,
+                            ),
+                            'bits' => Bits::unknown,
+                            'ismobile' => null,
                         ],
-                        'dualOrientation' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'simCount' => null,
-                        'type' => !isset($row['category']) || $row['category'] === 'crawler' ? null : $row['category'],
-                        'bits' => null,
-                    ],
-                    os: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'name' => isset($row['os']) && $row['os'] !== 'UNKNOWN' ? $row['os'] : null,
-                        'version' => $row['os_version'] ?? null,
-                    ],
-                    client: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'modus' => null,
-                        'name' => $row['name'] ?? null,
-                        'type' => $row['category'] ?? null,
-                        'version' => $row['version'] ?? null,
-                    ],
-                    engine: [
-                        'manufacturer' => null,
-                        'name' => null,
-                        'version' => null,
-                    ],
+                        os: [
+                            'bits' => Bits::unknown,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'name' => isset($row['os']) && $row['os'] !== 'UNKNOWN' ? $row['os'] : null,
+                            'version' => $this->createVersion($row['os_version'] ?? null),
+                        ],
+                        client: [
+                            'bits' => Bits::unknown,
+                            'manufacturer' => null,
+                            'modus' => null,
+                            'name' => isset($row['name']) && $row['name'] !== 'UNKNOWN' ? $row['name'] : null,
+                            'type' => ClientType::fromName($row['category'] ?? null),
+                            'version' => $this->createVersion(
+                                $isMobilePhone ? null : $row['version'] ?? null,
+                            ),
+                        ],
+                        engine: [
+                            'manufacturer' => null,
+                            'name' => null,
+                            'version' => new NullVersion(),
+                        ],
+                    ),
+                    testData: new TestData(
+                        headers: $headers,
+                        sources: [
+                            $this->getName() => [
+                                'date-first' => null,
+                                'date-last' => null,
+                            ],
+                        ],
+                    ),
                     file: $filepath,
-                    dateFirst: null,
-                    dateLast: null,
                     raw: $row,
-                    sources: [
-                        $this->getName() => [
-                            'date-first' => null,
-                            'date-last' => null,
-                        ],
-                    ],
+                    sourceName: $this->getName(),
                 );
             }
         }
+    }
+
+    /** @throws void */
+    private function mapDeviceType(string | null $category, string | null $os): DeviceType
+    {
+        return match ($category) {
+            'crawler' => DeviceType::Unknown,
+            // the kind of the appliance is only visible in the name of the platform
+            'appliance' => match ($os) {
+                'DigitalTV' => DeviceType::Tv,
+                'Nintendo 3DS', 'Nintendo DSi', 'PlayStation Portable', 'PlayStation Vita' => DeviceType::MobileConsole,
+                'Nintendo Wii', 'Nintendo Wii U', 'PlayStation 3', 'PlayStation 4', 'Xbox 360', 'Xbox One' => DeviceType::Console,
+                default => DeviceType::Unknown,
+            },
+            default => DeviceType::fromName($category),
+        };
     }
 }

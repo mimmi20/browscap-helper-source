@@ -31,7 +31,7 @@ trait GetUserAgentsTrait
         foreach ($this->getProperties($message, $messageLength) as $uid => $property) {
             assert(is_string($uid));
 
-            yield $uid => $property->getHeaders();
+            yield $uid => $property->getTestData()->getHeaders();
         }
     }
 }

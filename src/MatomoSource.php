@@ -13,6 +13,7 @@ declare(strict_types = 1);
 
 namespace BrowscapHelper\Source;
 
+use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
 use DeviceDetector\Parser\Device\AbstractDeviceParser;
@@ -23,6 +24,10 @@ use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaArchitecture\Architecture;
+use UaBits\Bits;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -47,6 +52,7 @@ use const STR_PAD_RIGHT;
 
 final class MatomoSource implements OutputAwareInterface, SourceInterface
 {
+    use CreateResultTrait;
     use GetNameTrait;
     use GetUserAgentsTrait;
     use OutputAwareTrait;
@@ -162,7 +168,7 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
             }
 
             foreach ($data as $row) {
-                /** @var array{user_agent?: string, headers?: array<non-empty-string, non-empty-string>, os: array{name?: string, short_name: string|null, version?: string}, client?: array{name?: string, type: string, short_name?: string, engine?: string, engine_version?: string}, bot?: array{name: string, category: string}, os_family: string, device: array{type?: string, model?: string, brand?: string}} $row */
+                /** @var array{user_agent?: string, headers?: array<non-empty-string, non-empty-string>, os: array{name?: string, short_name: string|null, version?: string, platform?: string}, client?: array{name?: string, type: string, short_name?: string, engine?: string, engine_version?: string}, bot?: array{name: string, category: string, producer?: array{name?: string}}, os_family: string, device: array{type?: string, model?: string, brand?: string}} $row */
                 if (!is_array($row)) {
                     continue;
                 }
@@ -197,59 +203,129 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
 
                 $uid = Uuid::uuid4()->toString();
 
+                $headers = array_change_key_case($headers, CASE_LOWER);
+
                 yield $uid => new TestProperties(
-                    headers: array_change_key_case($headers, CASE_LOWER),
-                    device: [
-                        'architecture' => null,
-                        'brand' => !empty($row['device']['brand'])
-                            ? AbstractDeviceParser::getFullName($row['device']['brand'])
-                            : null,
-                        'deviceName' => $row['device']['model'] ?? null,
-                        'display' => [
-                            'height' => null,
-                            'size' => null,
-                            'touch' => null,
-                            'width' => null,
+                    result: $this->createResult(
+                        headers: $headers,
+                        device: [
+                            'architecture' => $this->mapArchitecture($row['os']['platform'] ?? null),
+                            'brand' => !empty($row['device']['brand'])
+                                ? AbstractDeviceParser::getFullName($row['device']['brand'])
+                                : null,
+                            'deviceName' => ($row['device']['model'] ?? '') === '' ? null : $row['device']['model'],
+                            'display' => [
+                                'height' => null,
+                                'size' => null,
+                                'touch' => null,
+                                'width' => null,
+                            ],
+                            'dualOrientation' => null,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'simCount' => null,
+                            'type' => $this->mapDeviceType($row['device']['type'] ?? null),
+                            'bits' => Bits::unknown,
+                            'ismobile' => null,
                         ],
-                        'dualOrientation' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'simCount' => null,
-                        'type' => $row['device']['type'] ?? null,
-                        'bits' => null,
-                    ],
-                    os: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'marketingName' => null,
-                        'name' => $row['os']['name'] ?? null,
-                        'version' => $row['os']['version'] ?? null,
-                    ],
-                    client: [
-                        'bits' => null,
-                        'manufacturer' => null,
-                        'modus' => null,
-                        'name' => !empty($row['bot']) ? ($row['bot']['name'] ?? null) : ($row['client']['name'] ?? null),
-                        'type' => !empty($row['bot']) ? ($row['bot']['category'] ?? null) : ($row['client']['type'] ?? null),
-                        'version' => !empty($row['bot']) ? null : ($row['client']['version'] ?? null),
-                    ],
-                    engine: [
-                        'manufacturer' => null,
-                        'name' => (!empty($row['client']['engine']) ? $row['client']['engine'] : null),
-                        'version' => (!empty($row['client']['engine_version']) ? $row['client']['engine_version'] : null),
-                    ],
+                        os: [
+                            'bits' => Bits::unknown,
+                            'manufacturer' => null,
+                            'marketingName' => null,
+                            'name' => $row['os']['name'] ?? null,
+                            // "3DS" is the name of the console, but it would be read as version 3
+                            'version' => $this->createVersion(
+                                ($row['os']['version'] ?? null) === '3DS'
+                                    ? null
+                                    : $row['os']['version'] ?? null,
+                            ),
+                        ],
+                        client: [
+                            'bits' => Bits::unknown,
+                            'manufacturer' => $row['bot']['producer']['name'] ?? null,
+                            'modus' => null,
+                            'name' => !empty($row['bot']) ? ($row['bot']['name'] ?? null) : ($row['client']['name'] ?? null),
+                            'type' => !empty($row['bot'])
+                                ? $this->mapBotCategory($row['bot']['category'] ?? null)
+                                : $this->mapClientType($row['client']['type'] ?? null),
+                            'version' => $this->createVersion(
+                                !empty($row['bot'])
+                                    ? null
+                                    : ($row['client']['version'] ?? null),
+                            ),
+                        ],
+                        engine: [
+                            'manufacturer' => null,
+                            'name' => (!empty($row['client']['engine']) ? $row['client']['engine'] : null),
+                            'version' => $this->createVersion(
+                                !empty($row['client']['engine_version'])
+                                    ? $row['client']['engine_version']
+                                    : null,
+                            ),
+                        ],
+                    ),
+                    testData: new TestData(
+                        headers: $headers,
+                        sources: [
+                            $this->getName() => [
+                                'date-first' => null,
+                                'date-last' => null,
+                            ],
+                        ],
+                    ),
                     file: $filepath,
-                    dateFirst: null,
-                    dateLast: null,
                     raw: $row,
-                    sources: [
-                        $this->getName() => [
-                            'date-first' => null,
-                            'date-last' => null,
-                        ],
-                    ],
+                    sourceName: $this->getName(),
                 );
             }
         }
+    }
+
+    /** @throws void */
+    private function mapDeviceType(string | null $type): DeviceType
+    {
+        return match ($type) {
+            'car browser' => DeviceType::Car,
+            'camera' => DeviceType::DigitalCamera,
+            default => DeviceType::fromName($type),
+        };
+    }
+
+    /** @throws void */
+    private function mapClientType(string | null $type): ClientType
+    {
+        return match ($type) {
+            'mobile app' => ClientType::MobileApplication,
+            'mediaplayer' => ClientType::MultimediaPlayer,
+            'feed reader' => ClientType::FeedReader,
+            default => ClientType::Unknown,
+        };
+    }
+
+    /** @throws void */
+    private function mapBotCategory(string | null $category): ClientType
+    {
+        $type = match ($category) {
+            'Search bot' => ClientType::SearchBot,
+            'Security search bot' => ClientType::SecuritySearchBot,
+            'Feed Fetcher', 'Feed Parser' => ClientType::BotSyndicationReader,
+            'Service bot', 'Read-it-later Service' => ClientType::ServiceAgent,
+            'Network Monitor' => ClientType::SiteMonitor,
+            default => ClientType::fromName($category),
+        };
+
+        // it is always a bot, even if the category is not known
+        return $type === ClientType::Unknown ? ClientType::Bot : $type;
+    }
+
+    /** @throws void */
+    private function mapArchitecture(string | null $architecture): Architecture
+    {
+        return match ($architecture) {
+            'ARM' => Architecture::fromName($architecture),
+            'x64' => Architecture::x64,
+            'x86' => Architecture::x86,
+            default => Architecture::unknown,
+        };
     }
 }
