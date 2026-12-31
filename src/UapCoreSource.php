@@ -26,6 +26,10 @@ use SplFileInfo;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaArchitecture\Architecture;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
+use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function addcslashes;
@@ -106,30 +110,31 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
         $agents = [];
         $base   = [
             'client' => [
-                'bits' => null,
+                'bits' => Bits::unknown,
                 'isbot' => null,
                 'manufacturer' => null,
                 'modus' => null,
                 'name' => null,
-                'type' => null,
+                'type' => ClientType::Unknown,
                 'version' => null,
             ],
             'device' => [
+                'architecture' => Architecture::unknown,
                 'brand' => null,
                 'deviceName' => null,
                 'display' => [
                     'height' => null,
                     'size' => null,
                     'touch' => null,
-                    'type' => null,
                     'width' => null,
                 ],
                 'dualOrientation' => null,
-                'ismobile' => null,
                 'manufacturer' => null,
                 'marketingName' => null,
                 'simCount' => null,
-                'type' => null,
+                'type' => DeviceType::Unknown,
+                'bits' => Bits::unknown,
+                'ismobile' => null,
             ],
             'engine' => [
                 'manufacturer' => null,
@@ -137,7 +142,7 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                 'version' => null,
             ],
             'platform' => [
-                'bits' => null,
+                'bits' => Bits::unknown,
                 'manufacturer' => null,
                 'marketingName' => null,
                 'name' => null,

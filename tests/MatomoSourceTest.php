@@ -21,9 +21,9 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\ExpectationFailedException;
+use UaArchitecture\Architecture;
 use UaBrowserType\Type;
 use UaDeviceType\Type as DeviceType;
-use UaResult\Device\Architecture;
 use UnexpectedValueException;
 
 #[CoversClass(className: MatomoSource::class)]

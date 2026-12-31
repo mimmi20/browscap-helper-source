@@ -23,7 +23,10 @@ use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaArchitecture\Architecture;
+use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
+use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function array_key_exists;
@@ -153,7 +156,7 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
                     result: $this->createResult(
                         headers: $headers,
                         device: [
-                            'architecture' => null,
+                            'architecture' => Architecture::unknown,
                             'brand' => null,
                             'deviceName' => $deviceName === 'UNKNOWN' ? null : $deviceName,
                             'display' => [
@@ -170,21 +173,22 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
                                 $row['category'] ?? null,
                                 $row['os'] ?? null,
                             ),
-                            'bits' => null,
+                            'bits' => Bits::unknown,
+                            'ismobile' => null,
                         ],
                         os: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => isset($row['os']) && $row['os'] !== 'UNKNOWN' ? $row['os'] : null,
                             'version' => $row['os_version'] ?? null,
                         ],
                         client: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'modus' => null,
                             'name' => isset($row['name']) && $row['name'] !== 'UNKNOWN' ? $row['name'] : null,
-                            'type' => $row['category'] ?? null,
+                            'type' => ClientType::fromName($row['category'] ?? null),
                             'version' => $isMobilePhone ? null : $row['version'] ?? null,
                         ],
                         engine: [
@@ -211,18 +215,18 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
     }
 
     /** @throws void */
-    private function mapDeviceType(string | null $category, string | null $os): string | null
+    private function mapDeviceType(string | null $category, string | null $os): DeviceType
     {
         return match ($category) {
-            'crawler' => null,
+            'crawler' => DeviceType::Unknown,
             // the kind of the appliance is only visible in the name of the platform
             'appliance' => match ($os) {
-                'DigitalTV' => DeviceType::Tv->value,
-                'Nintendo 3DS', 'Nintendo DSi', 'PlayStation Portable', 'PlayStation Vita' => DeviceType::MobileConsole->value,
-                'Nintendo Wii', 'Nintendo Wii U', 'PlayStation 3', 'PlayStation 4', 'Xbox 360', 'Xbox One' => DeviceType::Console->value,
-                default => null,
+                'DigitalTV' => DeviceType::Tv,
+                'Nintendo 3DS', 'Nintendo DSi', 'PlayStation Portable', 'PlayStation Vita' => DeviceType::MobileConsole,
+                'Nintendo Wii', 'Nintendo Wii U', 'PlayStation 3', 'PlayStation 4', 'Xbox 360', 'Xbox One' => DeviceType::Console,
+                default => DeviceType::Unknown,
             },
-            default => DeviceType::fromName($category)->value,
+            default => DeviceType::fromName($category),
         };
     }
 }

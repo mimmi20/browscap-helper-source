@@ -21,7 +21,10 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
+use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
+use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function array_find;
@@ -168,7 +171,7 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
                         result: $this->createResult(
                             headers: $headers,
                             device: [
-                                'architecture' => null,
+                                'architecture' => Architecture::unknown,
                                 'brand' => null,
                                 'deviceName' => $testData['model'] ?? null,
                                 'display' => [
@@ -182,14 +185,15 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
                                 'marketingName' => null,
                                 'simCount' => null,
                                 'type' => match (true) {
-                                    !empty($testData['isTablet']) => DeviceType::Tablet->value,
-                                    !empty($testData['isMobile']) => DeviceType::MobileDevice->value,
-                                    default => null,
+                                    !empty($testData['isTablet']) => DeviceType::Tablet,
+                                    !empty($testData['isMobile']) => DeviceType::MobileDevice,
+                                    default => DeviceType::Unknown,
                                 },
-                                'bits' => null,
+                                'bits' => Bits::unknown,
+                                'ismobile' => null,
                             ],
                             os: [
-                                'bits' => null,
+                                'bits' => Bits::unknown,
                                 'manufacturer' => null,
                                 'marketingName' => null,
                                 'name' => $osName,
@@ -200,11 +204,11 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
                                 ),
                             ],
                             client: [
-                                'bits' => null,
+                                'bits' => Bits::unknown,
                                 'manufacturer' => null,
                                 'modus' => null,
                                 'name' => $browserName,
-                                'type' => null,
+                                'type' => ClientType::Unknown,
                                 'version' => $browserName === null ? null : str_replace(
                                     '_',
                                     '.',

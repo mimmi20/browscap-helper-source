@@ -21,6 +21,10 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
+use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function assert;
@@ -147,7 +151,7 @@ final class TxtCounterFileSource implements OutputAwareInterface, SourceInterfac
                     result: $this->createResult(
                         headers: $headers,
                         device: [
-                            'architecture' => null,
+                            'architecture' => Architecture::unknown,
                             'brand' => null,
                             'deviceName' => null,
                             'display' => [
@@ -160,22 +164,23 @@ final class TxtCounterFileSource implements OutputAwareInterface, SourceInterfac
                             'manufacturer' => null,
                             'marketingName' => null,
                             'simCount' => null,
-                            'type' => null,
-                            'bits' => null,
+                            'type' => DeviceType::Unknown,
+                            'bits' => Bits::unknown,
+                            'ismobile' => null,
                         ],
                         os: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => null,
                             'version' => null,
                         ],
                         client: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'modus' => null,
                             'name' => null,
-                            'type' => null,
+                            'type' => ClientType::Unknown,
                             'version' => null,
                         ],
                         engine: [

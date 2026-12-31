@@ -24,9 +24,10 @@ use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaArchitecture\Architecture;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
-use UaResult\Device\Architecture;
+use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -224,10 +225,11 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
                             'marketingName' => null,
                             'simCount' => null,
                             'type' => $this->mapDeviceType($row['device']['type'] ?? null),
-                            'bits' => null,
+                            'bits' => Bits::unknown,
+                            'ismobile' => null,
                         ],
                         os: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => $row['os']['name'] ?? null,
@@ -235,7 +237,7 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
                             'version' => ($row['os']['version'] ?? null) === '3DS' ? null : $row['os']['version'] ?? null,
                         ],
                         client: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => $row['bot']['producer']['name'] ?? null,
                             'modus' => null,
                             'name' => !empty($row['bot']) ? ($row['bot']['name'] ?? null) : ($row['client']['name'] ?? null),
@@ -268,28 +270,28 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
     }
 
     /** @throws void */
-    private function mapDeviceType(string | null $type): string | null
+    private function mapDeviceType(string | null $type): DeviceType
     {
         return match ($type) {
-            'car browser' => DeviceType::Car->value,
-            'camera' => DeviceType::DigitalCamera->value,
-            default => $type,
+            'car browser' => DeviceType::Car,
+            'camera' => DeviceType::DigitalCamera,
+            default => DeviceType::fromName($type),
         };
     }
 
     /** @throws void */
-    private function mapClientType(string | null $type): string | null
+    private function mapClientType(string | null $type): ClientType
     {
         return match ($type) {
-            'mobile app' => ClientType::MobileApplication->value,
-            'mediaplayer' => ClientType::MultimediaPlayer->value,
-            'feed reader' => ClientType::FeedReader->value,
-            default => $type,
+            'mobile app' => ClientType::MobileApplication,
+            'mediaplayer' => ClientType::MultimediaPlayer,
+            'feed reader' => ClientType::FeedReader,
+            default => ClientType::Unknown,
         };
     }
 
     /** @throws void */
-    private function mapBotCategory(string | null $category): string
+    private function mapBotCategory(string | null $category): ClientType
     {
         $type = match ($category) {
             'Search bot' => ClientType::SearchBot,
@@ -301,17 +303,17 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
         };
 
         // it is always a bot, even if the category is not known
-        return $type === ClientType::Unknown ? ClientType::Bot->value : $type->value;
+        return $type === ClientType::Unknown ? ClientType::Bot : $type;
     }
 
     /** @throws void */
-    private function mapArchitecture(string | null $architecture): string | null
+    private function mapArchitecture(string | null $architecture): Architecture
     {
         return match ($architecture) {
-            'ARM' => Architecture::arm->value,
-            'x64' => Architecture::x64->value,
-            'x86' => Architecture::x86->value,
-            default => null,
+            'ARM' => Architecture::fromName($architecture),
+            'x64' => Architecture::x64,
+            'x86' => Architecture::x86,
+            default => Architecture::unknown,
         };
     }
 }

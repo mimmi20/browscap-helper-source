@@ -22,8 +22,10 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
+use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function assert;
@@ -147,13 +149,15 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
                     $deviceType = DeviceType::Console;
                 } elseif ($isIphone) {
                     $deviceType ??= DeviceType::MobilePhone;
+                } elseif (!$deviceType instanceof DeviceType) {
+                    $deviceType = DeviceType::Unknown;
                 }
 
                 yield $uid => new TestProperties(
                     result: $this->createResult(
                         headers: $headers,
                         device: [
-                            'architecture' => null,
+                            'architecture' => Architecture::unknown,
                             'brand' => $isIphone ? 'Apple' : null,
                             'deviceName' => $isIphone ? 'iPhone' : null,
                             'display' => [
@@ -167,11 +171,12 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'marketingName' => null,
                             'simCount' => null,
-                            'type' => $deviceType?->value,
-                            'bits' => null,
+                            'type' => $deviceType,
+                            'bits' => Bits::unknown,
+                            'ismobile' => null,
                         ],
                         os: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => $platformName,
@@ -182,11 +187,11 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
                             ),
                         ],
                         client: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'modus' => null,
                             'name' => $testData[2],
-                            'type' => ClientType::Browser->value,
+                            'type' => ClientType::Browser,
                             'version' => $testData[3],
                         ],
                         engine: [

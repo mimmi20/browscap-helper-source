@@ -22,6 +22,10 @@ use PDOException;
 use PDOStatement;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
+use UaResult\Bits\Bits;
 
 use function assert;
 use function is_array;
@@ -171,7 +175,7 @@ final class PdoSource implements OutputAwareInterface, SourceInterface
                     result: $this->createResult(
                         headers: $lowerHeaders,
                         device: [
-                            'architecture' => null,
+                            'architecture' => Architecture::unknown,
                             'brand' => null,
                             'deviceName' => null,
                             'display' => [
@@ -184,22 +188,23 @@ final class PdoSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'marketingName' => null,
                             'simCount' => null,
-                            'type' => null,
-                            'bits' => null,
+                            'type' => DeviceType::Unknown,
+                            'bits' => Bits::unknown,
+                            'ismobile' => null,
                         ],
                         os: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => null,
                             'version' => null,
                         ],
                         client: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'modus' => null,
                             'name' => null,
-                            'type' => null,
+                            'type' => ClientType::Unknown,
                             'version' => null,
                         ],
                         engine: [

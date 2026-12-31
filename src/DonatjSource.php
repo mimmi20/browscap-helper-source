@@ -22,7 +22,10 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
 use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
+use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function assert;
@@ -157,7 +160,7 @@ final class DonatjSource implements OutputAwareInterface, SourceInterface
                     result: $this->createResult(
                         headers: $headers,
                         device: [
-                            'architecture' => null,
+                            'architecture' => Architecture::unknown,
                             'brand' => null,
                             'deviceName' => null,
                             'display' => [
@@ -170,11 +173,12 @@ final class DonatjSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'marketingName' => null,
                             'simCount' => null,
-                            'type' => null,
-                            'bits' => null,
+                            'type' => DeviceType::Unknown,
+                            'bits' => Bits::unknown,
+                            'ismobile' => null,
                         ],
                         os: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => is_string($testData['platform'])
@@ -183,7 +187,7 @@ final class DonatjSource implements OutputAwareInterface, SourceInterface
                             'version' => null,
                         ],
                         client: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'modus' => null,
                             'name' => is_string($testData['browser']) ? $testData['browser'] : null,
@@ -216,19 +220,18 @@ final class DonatjSource implements OutputAwareInterface, SourceInterface
     }
 
     /** @throws void */
-    private function mapClientType(mixed $classes): string | null
+    private function mapClientType(mixed $classes): ClientType
     {
         // the package handles entries without a class as browsers
         if ($classes === null) {
-            return ClientType::Browser->value;
+            return ClientType::Browser;
         }
 
         return match (true) {
-            !is_array($classes) => null,
             // some bots are listed as browsers too
-            in_array('Bots', $classes, strict: true) => ClientType::Bot->value,
-            in_array('Browsers', $classes, strict: true) => ClientType::Browser->value,
-            default => null,
+            is_array($classes) && in_array('Bots', $classes, strict: true) => ClientType::Bot,
+            is_array($classes) && in_array('Browsers', $classes, strict: true) => ClientType::Browser,
+            default => ClientType::Unknown,
         };
     }
 }

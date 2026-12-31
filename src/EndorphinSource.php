@@ -24,8 +24,10 @@ use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaArchitecture\Architecture;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
+use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function array_key_exists;
@@ -199,7 +201,7 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
                 result: $this->createResult(
                     headers: $headers,
                     device: [
-                        'architecture' => null,
+                        'architecture' => Architecture::unknown,
                         'brand' => $brand,
                         'deviceName' => $raw['model']['model'] ?? $device['model'] ?? $deviceName,
                         'display' => [
@@ -213,24 +215,25 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
                         'marketingName' => null,
                         'simCount' => null,
                         'type' => $this->mapDeviceType($device['type'] ?? null),
-                        'bits' => null,
+                        'bits' => Bits::unknown,
+                        'ismobile' => null,
                     ],
                     os: [
-                        'bits' => null,
+                        'bits' => Bits::unknown,
                         'manufacturer' => null,
                         'marketingName' => null,
                         'name' => $os['name'] ?? null,
                         'version' => $os['version'] ?? null,
                     ],
                     client: [
-                        'bits' => null,
+                        'bits' => Bits::unknown,
                         'manufacturer' => $robot['owner'] ?? null,
                         'modus' => null,
                         'name' => $client['name'] ?? null,
                         'type' => match (true) {
                             $robot !== null => $this->mapRobotType($robot['type'] ?? null),
-                            isset($raw['browser']) => ClientType::Browser->value,
-                            default => null,
+                            isset($raw['browser']) => ClientType::Browser,
+                            default => ClientType::Unknown,
                         },
                         'version' => null,
                     ],
@@ -257,24 +260,24 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
     }
 
     /** @throws void */
-    private function mapDeviceType(string | null $type): string | null
+    private function mapDeviceType(string | null $type): DeviceType
     {
         return match ($type) {
-            'mobile' => DeviceType::MobileDevice->value,
-            'e-reader' => DeviceType::EbookReader->value,
-            'player' => DeviceType::MediaPlayer->value,
-            default => $type,
+            'mobile' => DeviceType::MobileDevice,
+            'e-reader' => DeviceType::EbookReader,
+            'player' => DeviceType::MediaPlayer,
+            default => DeviceType::Unknown,
         };
     }
 
     /** @throws void */
-    private function mapRobotType(string | null $type): string
+    private function mapRobotType(string | null $type): ClientType
     {
         return match ($type) {
-            'Search Engine' => ClientType::SearchEngine->value,
-            'Site Monitor' => ClientType::SiteMonitor->value,
-            'RSS Reader' => ClientType::FeedReader->value,
-            default => ClientType::Bot->value,
+            'Search Engine' => ClientType::SearchEngine,
+            'Site Monitor' => ClientType::SiteMonitor,
+            'RSS Reader' => ClientType::FeedReader,
+            default => ClientType::Bot,
         };
     }
 }

@@ -23,9 +23,10 @@ use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use UaArchitecture\Architecture;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
-use UaResult\Device\Architecture;
+use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -208,17 +209,18 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
                                 $row['result']['device']['type'] ?? null,
                                 $row['result']['device']['subtype'] ?? null,
                             ),
-                            'bits' => null,
+                            'bits' => Bits::unknown,
+                            'ismobile' => null,
                         ],
                         os: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => $osName,
                             'version' => $osVersion,
                         ],
                         client: [
-                            'bits' => null,
+                            'bits' => Bits::unknown,
                             'manufacturer' => null,
                             'modus' => null,
                             'name' => $browserName,
@@ -305,38 +307,38 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
     }
 
     /** @throws void */
-    private function mapDeviceType(string | null $type, string | null $subtype): string | null
+    private function mapDeviceType(string | null $type, string | null $subtype): DeviceType
     {
         if ($type !== null && $subtype !== null && $subtype !== '') {
             $type .= '-' . $subtype;
         }
 
-        return DeviceType::fromName($type)->value;
+        return DeviceType::fromName($type);
     }
 
     /** @throws void */
-    private function mapClientType(string | null $type): string | null
+    private function mapClientType(string | null $type): ClientType
     {
         return match (true) {
-            $type === null => null,
-            $type === 'app:email' => ClientType::EmailClient->value,
-            $type === 'app:feedreader' => ClientType::FeedReader->value,
-            $type === 'app:mediaplayer' => ClientType::MultimediaPlayer->value,
-            $type === 'app:download' => ClientType::DownloadManager->value,
-            $type === 'app', str_starts_with($type, 'app:') => ClientType::Application->value,
-            str_starts_with($type, 'browser:') => ClientType::Browser->value,
-            default => $type,
+            $type === null => ClientType::Unknown,
+            $type === 'app:email' => ClientType::EmailClient,
+            $type === 'app:feedreader' => ClientType::FeedReader,
+            $type === 'app:mediaplayer' => ClientType::MultimediaPlayer,
+            $type === 'app:download' => ClientType::DownloadManager,
+            $type === 'app', str_starts_with($type, 'app:') => ClientType::Application,
+            str_starts_with($type, 'browser:') => ClientType::Browser,
+            default => ClientType::fromName($type),
         };
     }
 
     /** @throws void */
-    private function mapArchitecture(string | null $architecture): string | null
+    private function mapArchitecture(string | null $architecture): Architecture
     {
         return match ($architecture) {
-            'x86_64' => Architecture::x64->value,
-            'x86' => Architecture::x86->value,
-            'arm64' => Architecture::arm->value,
-            default => null,
+            'x86_64' => Architecture::x64,
+            'x86' => Architecture::x86,
+            'arm64' => Architecture::arm,
+            default => Architecture::unknown,
         };
     }
 }

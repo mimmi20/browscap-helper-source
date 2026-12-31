@@ -24,9 +24,10 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
-use UaResult\Device\Architecture;
+use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function assert;
@@ -219,17 +220,18 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
                         'marketingName' => null,
                         'simCount' => null,
                         'type' => $this->mapDeviceType($this->getExpected($device, 'type')),
-                        'bits' => null,
+                        'bits' => Bits::unknown,
+                        'ismobile' => null,
                     ],
                     os: [
-                        'bits' => null,
+                        'bits' => Bits::unknown,
                         'manufacturer' => null,
                         'marketingName' => null,
                         'name' => $this->getExpected($os, 'name'),
                         'version' => $this->getExpected($os, 'version'),
                     ],
                     client: [
-                        'bits' => null,
+                        'bits' => Bits::unknown,
                         'manufacturer' => null,
                         'modus' => null,
                         'name' => $this->getExpected($browser, 'name'),
@@ -276,41 +278,41 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
     }
 
     /** @throws void */
-    private function mapArchitecture(string | null $architecture): string | null
+    private function mapArchitecture(string | null $architecture): Architecture
     {
         return match ($architecture) {
-            'amd64' => Architecture::x64->value,
-            'ia32' => Architecture::x86->value,
-            'arm', 'arm64' => Architecture::arm->value,
-            default => null,
+            'amd64' => Architecture::x64,
+            'ia32' => Architecture::x86,
+            'arm', 'arm64' => Architecture::arm,
+            default => Architecture::unknown,
         };
     }
 
     /** @throws void */
-    private function mapDeviceType(string | null $type): string | null
+    private function mapDeviceType(string | null $type): DeviceType
     {
         return match ($type) {
-            'mobile' => DeviceType::MobileDevice->value,
-            'tablet' => DeviceType::Tablet->value,
-            'smarttv' => DeviceType::Tv->value,
-            'console' => DeviceType::Console->value,
-            'wearable' => DeviceType::Wearable->value,
-            default => null,
+            'mobile' => DeviceType::MobileDevice,
+            'tablet' => DeviceType::Tablet,
+            'smarttv' => DeviceType::Tv,
+            'console' => DeviceType::Console,
+            'wearable' => DeviceType::Wearable,
+            default => DeviceType::Unknown,
         };
     }
 
     /** @throws void */
-    private function mapClientType(string | null $type): string | null
+    private function mapClientType(string | null $type): ClientType
     {
         return match ($type) {
-            'inapp' => ClientType::Application->value,
-            'crawler' => ClientType::Crawler->value,
-            'fetcher' => ClientType::Bot->value,
-            'email' => ClientType::EmailClient->value,
-            'library' => ClientType::Library->value,
-            'cli' => ClientType::Tool->value,
-            'mediaplayer' => ClientType::MultimediaPlayer->value,
-            default => null,
+            'inapp' => ClientType::Application,
+            'crawler' => ClientType::Crawler,
+            'fetcher' => ClientType::Bot,
+            'email' => ClientType::EmailClient,
+            'library' => ClientType::Library,
+            'cli' => ClientType::Tool,
+            'mediaplayer' => ClientType::MultimediaPlayer,
+            default => ClientType::Unknown,
         };
     }
 }

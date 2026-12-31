@@ -22,6 +22,10 @@ use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
+use UaArchitecture\Architecture;
+use UaBrowserType\Type as ClientType;
+use UaDeviceType\Type as DeviceType;
+use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -155,7 +159,9 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
                     result: $this->createResult(
                         headers: $headers,
                         device: [
-                            'architecture' => $test['device']['architecture'],
+                            'architecture' => Architecture::tryFrom(
+                                $test['device']['architecture'] ?? '',
+                            ) ?? Architecture::unknown,
                             'brand' => $test['device']['brand'],
                             'deviceName' => $test['device']['deviceName'],
                             'display' => [
@@ -168,23 +174,23 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
                             'manufacturer' => $test['device']['manufacturer'],
                             'marketingName' => $test['device']['marketingName'],
                             'simCount' => $test['device']['simCount'] ?? null,
-                            'type' => $test['device']['type'],
-                            'bits' => $test['device']['bits'] ?? null,
+                            'type' => DeviceType::fromName($test['device']['type'] ?? ''),
+                            'bits' => Bits::tryFrom($test['device']['bits'] ?? 0) ?? Bits::unknown,
                             'ismobile' => $test['device']['ismobile'] ?? null,
                         ],
                         os: [
-                            'bits' => $test['os']['bits'] ?? null,
+                            'bits' => Bits::tryFrom($test['os']['bits'] ?? 0) ?? Bits::unknown,
                             'manufacturer' => $test['os']['manufacturer'],
                             'marketingName' => $test['os']['marketingName'],
                             'name' => $test['os']['name'],
                             'version' => $test['os']['version'] ?? null,
                         ],
                         client: [
-                            'bits' => $test['client']['bits'] ?? null,
+                            'bits' => Bits::tryFrom($test['client']['bits'] ?? 0) ?? Bits::unknown,
                             'manufacturer' => $test['client']['manufacturer'] ?? null,
                             'modus' => $test['client']['modus'] ?? null,
                             'name' => $test['client']['name'] ?? null,
-                            'type' => $test['client']['type'] ?? null,
+                            'type' => ClientType::fromName($test['client']['type'] ?? ''),
                             'version' => $test['client']['version'] ?? null,
                         ],
                         engine: [
