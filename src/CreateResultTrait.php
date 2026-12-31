@@ -18,10 +18,10 @@ use BrowserDetector\Version\NullVersion;
 use BrowserDetector\Version\VersionBuilder;
 use BrowserDetector\Version\VersionInterface;
 use UaArchitecture\Architecture;
+use UaBits\Bits;
 use UaBrowserType\Type as ClientType;
 use UaData\CompanyInterface;
 use UaDeviceType\Type as DeviceType;
-use UaResult\Bits\Bits;
 use UaResult\Browser\Browser;
 use UaResult\Company\Company;
 use UaResult\Device\Device;
@@ -35,11 +35,11 @@ use function in_array;
 trait CreateResultTrait
 {
     /**
-     * @param array<non-empty-string, non-empty-string>                                                                                                                                                                                                                                                                                                                                   $headers
+     * @param array<non-empty-string, non-empty-string>                                                                                                                                                                                                                                                                                           $headers
      * @param array{architecture: Architecture, deviceName: string|null, marketingName: string|null, manufacturer: string|null, brand: string|null, dualOrientation: bool|null, simCount: int|null, display: array{width: int|null, height: int|null, touch: bool|null, size: float|int|null}, type: DeviceType, bits: Bits, ismobile: bool|null} $device
-     * @param array{name: string|null, marketingName: string|null, version: VersionInterface, manufacturer: string|null, bits: Bits}                                                                                                                                                                                                                   $os
-     * @param array{name: string|null, version: VersionInterface, manufacturer: string|null, type: ClientType, bits: Bits, modus: string|null}                                                                                                                                                                                                                   $client
-     * @param array{name: string|null, version: VersionInterface, manufacturer: string|null}                                                                                                                                                                                                                                                                     $engine
+     * @param array{name: string|null, marketingName: string|null, version: VersionInterface, manufacturer: string|null, bits: Bits}                                                                                                                                                                                                              $os
+     * @param array{name: string|null, version: VersionInterface, manufacturer: string|null, type: ClientType, bits: Bits, modus: string|null}                                                                                                                                                                                                    $client
+     * @param array{name: string|null, version: VersionInterface, manufacturer: string|null}                                                                                                                                                                                                                                                      $engine
      *
      * @throws void
      */

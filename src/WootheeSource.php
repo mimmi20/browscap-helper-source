@@ -25,9 +25,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 use UaArchitecture\Architecture;
+use UaBits\Bits;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
-use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function array_key_exists;
@@ -190,7 +190,9 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
                             'modus' => null,
                             'name' => isset($row['name']) && $row['name'] !== 'UNKNOWN' ? $row['name'] : null,
                             'type' => ClientType::fromName($row['category'] ?? null),
-                            'version' => $this->createVersion($isMobilePhone ? null : $row['version'] ?? null),
+                            'version' => $this->createVersion(
+                                $isMobilePhone ? null : $row['version'] ?? null,
+                            ),
                         ],
                         engine: [
                             'manufacturer' => null,

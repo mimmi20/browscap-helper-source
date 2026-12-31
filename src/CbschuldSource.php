@@ -24,9 +24,9 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\OutputInterface;
 use UaArchitecture\Architecture;
+use UaBits\Bits;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
-use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function assert;
@@ -184,7 +184,7 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
                             'version' => $this->createVersion(
                                 $platformVersion === null
                                 ? null
-                                : str_replace('_', '.', $platformVersion)
+                                : str_replace('_', '.', $platformVersion),
                             ),
                         ],
                         client: [

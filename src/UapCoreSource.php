@@ -28,9 +28,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 use UaArchitecture\Architecture;
+use UaBits\Bits;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
-use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function addcslashes;
@@ -262,7 +262,9 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                     case 'additional_os_tests.yaml':
                         $agents[$agent]['platform']['name'] = $this->getFamily($data);
 
-                        $agents[$agent]['platform']['version'] = $this->createVersion($this->createVersionString($data));
+                        $agents[$agent]['platform']['version'] = $this->createVersion(
+                            $this->createVersionString($data),
+                        );
 
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;
@@ -275,7 +277,9 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                     case 'podcasting_user_agent_strings.yaml':
                         $agents[$agent]['client']['name'] = $this->getFamily($data);
 
-                        $agents[$agent]['client']['version'] = $this->createVersion($this->createVersionString($data));
+                        $agents[$agent]['client']['version'] = $this->createVersion(
+                            $this->createVersionString($data),
+                        );
 
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;

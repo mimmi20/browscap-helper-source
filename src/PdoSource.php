@@ -24,9 +24,9 @@ use PDOStatement;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\Console\Output\OutputInterface;
 use UaArchitecture\Architecture;
+use UaBits\Bits;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
-use UaResult\Bits\Bits;
 
 use function assert;
 use function is_array;

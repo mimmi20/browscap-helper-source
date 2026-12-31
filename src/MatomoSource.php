@@ -25,9 +25,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 use UaArchitecture\Architecture;
+use UaBits\Bits;
 use UaBrowserType\Type as ClientType;
 use UaDeviceType\Type as DeviceType;
-use UaResult\Bits\Bits;
 use UnexpectedValueException;
 
 use function array_change_key_case;
@@ -237,7 +237,7 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
                             'version' => $this->createVersion(
                                 ($row['os']['version'] ?? null) === '3DS'
                                     ? null
-                                    : $row['os']['version'] ?? null
+                                    : $row['os']['version'] ?? null,
                             ),
                         ],
                         client: [
@@ -251,7 +251,7 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
                             'version' => $this->createVersion(
                                 !empty($row['bot'])
                                     ? null
-                                    : ($row['client']['version'] ?? null)
+                                    : ($row['client']['version'] ?? null),
                             ),
                         ],
                         engine: [
@@ -260,7 +260,7 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
                             'version' => $this->createVersion(
                                 !empty($row['client']['engine_version'])
                                     ? $row['client']['engine_version']
-                                    : null
+                                    : null,
                             ),
                         ],
                     ),
