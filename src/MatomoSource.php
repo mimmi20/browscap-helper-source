@@ -234,7 +234,11 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
                             'marketingName' => null,
                             'name' => $row['os']['name'] ?? null,
                             // "3DS" is the name of the console, but it would be read as version 3
-                            'version' => ($row['os']['version'] ?? null) === '3DS' ? null : $row['os']['version'] ?? null,
+                            'version' => $this->createVersion(
+                                ($row['os']['version'] ?? null) === '3DS'
+                                    ? null
+                                    : $row['os']['version'] ?? null
+                            ),
                         ],
                         client: [
                             'bits' => Bits::unknown,
@@ -244,12 +248,20 @@ final class MatomoSource implements OutputAwareInterface, SourceInterface
                             'type' => !empty($row['bot'])
                                 ? $this->mapBotCategory($row['bot']['category'] ?? null)
                                 : $this->mapClientType($row['client']['type'] ?? null),
-                            'version' => !empty($row['bot']) ? null : ($row['client']['version'] ?? null),
+                            'version' => $this->createVersion(
+                                !empty($row['bot'])
+                                    ? null
+                                    : ($row['client']['version'] ?? null)
+                            ),
                         ],
                         engine: [
                             'manufacturer' => null,
                             'name' => (!empty($row['client']['engine']) ? $row['client']['engine'] : null),
-                            'version' => (!empty($row['client']['engine_version']) ? $row['client']['engine_version'] : null),
+                            'version' => $this->createVersion(
+                                !empty($row['client']['engine_version'])
+                                    ? $row['client']['engine_version']
+                                    : null
+                            ),
                         ],
                     ),
                     testData: new TestData(

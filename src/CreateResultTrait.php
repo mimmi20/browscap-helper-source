@@ -35,11 +35,11 @@ use function in_array;
 trait CreateResultTrait
 {
     /**
-     * @param array<non-empty-string, non-empty-string>                                                                                                                                                                                                                                                                                                                                                        $headers
-     * @param array{architecture: Architecture, deviceName: float|int|string|null, marketingName: float|int|string|null, manufacturer: float|int|string|null, brand: float|int|string|null, dualOrientation: bool|null, simCount: int|null, display: array{width: int|null, height: int|null, touch: bool|null, size: float|int|null, type?: string|null}, type: DeviceType, bits: Bits, ismobile?: bool|null} $device
-     * @param array{name: float|int|string|null, marketingName: float|int|string|null, version: float|int|string|null, manufacturer: float|int|string|null, bits: Bits}                                                                                                                                                                                                                                        $os
-     * @param array{name: float|int|string|null, version: float|int|string|null, manufacturer: float|int|string|null, type: ClientType, bits: Bits, modus: string|null}                                                                                                                                                                                                                                        $client
-     * @param array{name: float|int|string|null, version: float|int|string|null, manufacturer: float|int|string|null}                                                                                                                                                                                                                                                                                          $engine
+     * @param array<non-empty-string, non-empty-string>                                                                                                                                                                                                                                                                                                                                   $headers
+     * @param array{architecture: Architecture, deviceName: string|null, marketingName: string|null, manufacturer: string|null, brand: string|null, dualOrientation: bool|null, simCount: int|null, display: array{width: int|null, height: int|null, touch: bool|null, size: float|int|null}, type: DeviceType, bits: Bits, ismobile: bool|null} $device
+     * @param array{name: string|null, marketingName: string|null, version: VersionInterface, manufacturer: string|null, bits: Bits}                                                                                                                                                                                                                   $os
+     * @param array{name: string|null, version: VersionInterface, manufacturer: string|null, type: ClientType, bits: Bits, modus: string|null}                                                                                                                                                                                                                   $client
+     * @param array{name: string|null, version: VersionInterface, manufacturer: string|null}                                                                                                                                                                                                                                                                     $engine
      *
      * @throws void
      */
@@ -69,13 +69,13 @@ trait CreateResultTrait
                 name: $this->toStringOrNull($os['name']),
                 marketingName: $this->toStringOrNull($os['marketingName']),
                 manufacturer: $this->createCompany($os['manufacturer']),
-                version: $this->createVersion($os['version']),
+                version: $os['version'],
                 bits: $os['bits'],
             ),
             browser: new Browser(
                 name: $this->toStringOrNull($client['name']),
                 manufacturer: $this->createCompany($client['manufacturer']),
-                version: $this->createVersion($client['version']),
+                version: $client['version'],
                 type: $client['type'],
                 bits: $client['bits'],
                 modus: $client['modus'],
@@ -83,7 +83,7 @@ trait CreateResultTrait
             engine: new Engine(
                 name: $this->toStringOrNull($engine['name']),
                 manufacturer: $this->createCompany($engine['manufacturer']),
-                version: $this->createVersion($engine['version']),
+                version: $engine['version'],
             ),
         );
     }

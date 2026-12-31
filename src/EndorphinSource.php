@@ -17,6 +17,7 @@ use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowscapHelper\Source\Exception\SourceException;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use Override;
 use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
@@ -223,7 +224,7 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
                         'manufacturer' => null,
                         'marketingName' => null,
                         'name' => $os['name'] ?? null,
-                        'version' => $os['version'] ?? null,
+                        'version' => $this->createVersion($os['version'] ?? null),
                     ],
                     client: [
                         'bits' => Bits::unknown,
@@ -235,12 +236,12 @@ final class EndorphinSource implements OutputAwareInterface, SourceInterface
                             isset($raw['browser']) => ClientType::Browser,
                             default => ClientType::Unknown,
                         },
-                        'version' => null,
+                        'version' => new NullVersion(),
                     ],
                     engine: [
                         'manufacturer' => null,
                         'name' => null,
-                        'version' => null,
+                        'version' => new NullVersion(),
                     ],
                 ),
                 testData: new TestData(

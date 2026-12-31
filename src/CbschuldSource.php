@@ -17,6 +17,7 @@ use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowscapHelper\Source\Exception\SourceException;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use Override;
 use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
@@ -180,10 +181,10 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => $platformName,
-                            'version' => $platformVersion === null ? null : str_replace(
-                                '_',
-                                '.',
-                                $platformVersion,
+                            'version' => $this->createVersion(
+                                $platformVersion === null
+                                ? null
+                                : str_replace('_', '.', $platformVersion)
                             ),
                         ],
                         client: [
@@ -192,12 +193,12 @@ final class CbschuldSource implements OutputAwareInterface, SourceInterface
                             'modus' => null,
                             'name' => $testData[2],
                             'type' => ClientType::Browser,
-                            'version' => $testData[3],
+                            'version' => $this->createVersion($testData[3]),
                         ],
                         engine: [
                             'manufacturer' => null,
                             'name' => null,
-                            'version' => null,
+                            'version' => new NullVersion(),
                         ],
                     ),
                     testData: new TestData(

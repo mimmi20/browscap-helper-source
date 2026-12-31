@@ -18,6 +18,7 @@ use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowscapHelper\Source\Exception\SourceException;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use Override;
 use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
@@ -116,7 +117,7 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                 'modus' => null,
                 'name' => null,
                 'type' => ClientType::Unknown,
-                'version' => null,
+                'version' => new NullVersion(),
             ],
             'device' => [
                 'architecture' => Architecture::unknown,
@@ -139,14 +140,14 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
             'engine' => [
                 'manufacturer' => null,
                 'name' => null,
-                'version' => null,
+                'version' => new NullVersion(),
             ],
             'platform' => [
                 'bits' => Bits::unknown,
                 'manufacturer' => null,
                 'marketingName' => null,
                 'name' => null,
-                'version' => null,
+                'version' => new NullVersion(),
             ],
             'file' => [],
             'headers' => ['user-agent' => null],
@@ -261,7 +262,7 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                     case 'additional_os_tests.yaml':
                         $agents[$agent]['platform']['name'] = $this->getFamily($data);
 
-                        $agents[$agent]['platform']['version'] = $this->createVersionString($data);
+                        $agents[$agent]['platform']['version'] = $this->createVersion($this->createVersionString($data));
 
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;
@@ -274,7 +275,7 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                     case 'podcasting_user_agent_strings.yaml':
                         $agents[$agent]['client']['name'] = $this->getFamily($data);
 
-                        $agents[$agent]['client']['version'] = $this->createVersionString($data);
+                        $agents[$agent]['client']['version'] = $this->createVersion($this->createVersionString($data));
 
                         $agents[$agent]['raw'][$providerName]  = $data;
                         $agents[$agent]['file'][$providerName] = $filepath;
@@ -322,7 +323,7 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                         'name' => is_string(
                             $agent['platform']['name'],
                         ) ? $agent['platform']['name'] : null,
-                        'version' => $agent['platform']['version'] ?? null,
+                        'version' => $this->createVersion($agent['platform']['version']),
                     ],
                     client: [
                         'bits' => null,
@@ -330,12 +331,12 @@ final class UapCoreSource implements OutputAwareInterface, SourceInterface
                         'modus' => null,
                         'name' => is_string($agent['client']['name']) ? $agent['client']['name'] : null,
                         'type' => null,
-                        'version' => $agent['client']['version'] ?? null,
+                        'version' => $this->createVersion($agent['client']['version']),
                     ],
                     engine: [
                         'manufacturer' => null,
                         'name' => null,
-                        'version' => null,
+                        'version' => new NullVersion(),
                     ],
                 ),
                 testData: new TestData(

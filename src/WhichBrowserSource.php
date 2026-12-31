@@ -217,7 +217,7 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => $osName,
-                            'version' => $osVersion,
+                            'version' => $this->createVersion($osVersion),
                         ],
                         client: [
                             'bits' => Bits::unknown,
@@ -227,12 +227,12 @@ final class WhichBrowserSource implements OutputAwareInterface, SourceInterface
                             'type' => $this->mapClientType(
                                 $row['result']['browser']['subtype'] ?? $row['result']['browser']['type'] ?? null,
                             ),
-                            'version' => $browserVersion,
+                            'version' => $this->createVersion($browserVersion),
                         ],
                         engine: [
                             'manufacturer' => null,
                             'name' => $engineName,
-                            'version' => $engineVersion,
+                            'version' => $this->createVersion($engineVersion),
                         ],
                     ),
                     testData: new TestData(

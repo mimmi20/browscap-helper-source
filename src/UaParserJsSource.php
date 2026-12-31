@@ -228,7 +228,7 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
                         'manufacturer' => null,
                         'marketingName' => null,
                         'name' => $this->getExpected($os, 'name'),
-                        'version' => $this->getExpected($os, 'version'),
+                        'version' => $this->createVersion($this->getExpected($os, 'version')),
                     ],
                     client: [
                         'bits' => Bits::unknown,
@@ -241,12 +241,12 @@ final class UaParserJsSource implements OutputAwareInterface, SourceInterface
                                 'type',
                             ) ?? (isset($mediaPlayers[$agent]) ? 'mediaplayer' : null),
                         ),
-                        'version' => $this->getExpected($browser, 'version'),
+                        'version' => $this->createVersion($this->getExpected($browser, 'version')),
                     ],
                     engine: [
                         'manufacturer' => null,
                         'name' => $this->getExpected($engine, 'name'),
-                        'version' => $this->getExpected($engine, 'version'),
+                        'version' => $this->createVersion($this->getExpected($engine, 'version')),
                     ],
                 ),
                 testData: new TestData(

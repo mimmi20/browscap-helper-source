@@ -16,6 +16,7 @@ namespace BrowscapHelper\Source;
 use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use Override;
 use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
@@ -181,7 +182,7 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => isset($row['os']) && $row['os'] !== 'UNKNOWN' ? $row['os'] : null,
-                            'version' => $row['os_version'] ?? null,
+                            'version' => $this->createVersion($row['os_version'] ?? null),
                         ],
                         client: [
                             'bits' => Bits::unknown,
@@ -189,12 +190,12 @@ final class WootheeSource implements OutputAwareInterface, SourceInterface
                             'modus' => null,
                             'name' => isset($row['name']) && $row['name'] !== 'UNKNOWN' ? $row['name'] : null,
                             'type' => ClientType::fromName($row['category'] ?? null),
-                            'version' => $isMobilePhone ? null : $row['version'] ?? null,
+                            'version' => $this->createVersion($isMobilePhone ? null : $row['version'] ?? null),
                         ],
                         engine: [
                             'manufacturer' => null,
                             'name' => null,
-                            'version' => null,
+                            'version' => new NullVersion(),
                         ],
                     ),
                     testData: new TestData(

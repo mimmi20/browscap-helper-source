@@ -16,6 +16,7 @@ namespace BrowscapHelper\Source;
 use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use JsonException;
 use Override;
 use Ramsey\Uuid\Uuid;
@@ -184,7 +185,7 @@ final class DonatjSource implements OutputAwareInterface, SourceInterface
                             'name' => is_string($testData['platform'])
                                 ? $testData['platform']
                                 : null,
-                            'version' => null,
+                            'version' => new NullVersion(),
                         ],
                         client: [
                             'bits' => Bits::unknown,
@@ -192,14 +193,16 @@ final class DonatjSource implements OutputAwareInterface, SourceInterface
                             'modus' => null,
                             'name' => is_string($testData['browser']) ? $testData['browser'] : null,
                             'type' => $this->mapClientType($testData['class'] ?? null),
-                            'version' => is_string($testData['version'])
+                            'version' => $this->createVersion(
+                                is_string($testData['version'])
                                 ? $testData['version']
                                 : null,
+                            ),
                         ],
                         engine: [
                             'manufacturer' => null,
                             'name' => null,
-                            'version' => null,
+                            'version' => new NullVersion(),
                         ],
                     ),
                     testData: new TestData(

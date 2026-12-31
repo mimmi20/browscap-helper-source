@@ -16,6 +16,7 @@ namespace BrowscapHelper\Source;
 use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use Override;
 use Ramsey\Uuid\Uuid;
 use RecursiveDirectoryIterator;
@@ -197,10 +198,10 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
                                 'manufacturer' => null,
                                 'marketingName' => null,
                                 'name' => $osName,
-                                'version' => $osName === null ? null : str_replace(
-                                    '_',
-                                    '.',
-                                    (string) $versions[$osName],
+                                'version' => $this->createVersion(
+                                    $osName === null
+                                    ? null
+                                    : str_replace('_', '.', (string) $versions[$osName]),
                                 ),
                             ],
                             client: [
@@ -209,16 +210,16 @@ final class MobileDetectSource implements OutputAwareInterface, SourceInterface
                                 'modus' => null,
                                 'name' => $browserName,
                                 'type' => ClientType::Unknown,
-                                'version' => $browserName === null ? null : str_replace(
-                                    '_',
-                                    '.',
-                                    (string) $versions[$browserName],
+                                'version' => $this->createVersion(
+                                    $browserName === null
+                                    ? null
+                                    : str_replace('_', '.', (string) $versions[$browserName]),
                                 ),
                             ],
                             engine: [
                                 'manufacturer' => null,
                                 'name' => null,
-                                'version' => null,
+                                'version' => new NullVersion(),
                             ],
                         ),
                         testData: new TestData(

@@ -16,6 +16,7 @@ namespace BrowscapHelper\Source;
 use BrowscapHelper\Source\Entity\TestData;
 use BrowscapHelper\Source\Entity\TestProperties;
 use BrowserDetector\Iterator\FilterIterator;
+use BrowserDetector\Version\NullVersion;
 use JsonException;
 use Override;
 use Ramsey\Uuid\Uuid;
@@ -169,7 +170,7 @@ final class JsonFileSource implements OutputAwareInterface, SourceInterface
                             'manufacturer' => null,
                             'marketingName' => null,
                             'name' => null,
-                            'version' => null,
+                            'version' => new NullVersion(),
                         ],
                         client: [
                             'bits' => Bits::unknown,
@@ -177,12 +178,12 @@ final class JsonFileSource implements OutputAwareInterface, SourceInterface
                             'modus' => null,
                             'name' => null,
                             'type' => ClientType::Unknown,
-                            'version' => null,
+                            'version' => new NullVersion(),
                         ],
                         engine: [
                             'manufacturer' => null,
                             'name' => null,
-                            'version' => null,
+                            'version' => new NullVersion(),
                         ],
                     ),
                     testData: (new TestData(

@@ -183,7 +183,7 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
                             'manufacturer' => $test['os']['manufacturer'],
                             'marketingName' => $test['os']['marketingName'],
                             'name' => $test['os']['name'],
-                            'version' => $test['os']['version'] ?? null,
+                            'version' => $this->createVersion($test['os']['version'] ?? null),
                         ],
                         client: [
                             'bits' => Bits::tryFrom($test['client']['bits'] ?? 0) ?? Bits::unknown,
@@ -191,12 +191,12 @@ final class BrowserDetectorSource implements OutputAwareInterface, SourceInterfa
                             'modus' => $test['client']['modus'] ?? null,
                             'name' => $test['client']['name'] ?? null,
                             'type' => ClientType::fromName($test['client']['type'] ?? ''),
-                            'version' => $test['client']['version'] ?? null,
+                            'version' => $this->createVersion($test['client']['version'] ?? null),
                         ],
                         engine: [
                             'manufacturer' => $test['engine']['manufacturer'],
                             'name' => $test['engine']['name'],
-                            'version' => $test['engine']['version'],
+                            'version' => $this->createVersion($test['engine']['version']),
                         ],
                     ),
                     testData: new TestData(
